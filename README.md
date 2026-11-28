@@ -191,7 +191,6 @@ The Mac and iOS apps have their own interfaces, but they share one model and one
 | `AudioLevelerCore/` | Local Swift package with the Mac audio enhancement pipeline |
 | `scripts/` | FFmpeg build, App Store screenshot tools and test fixture generation |
 | `fastlane/` | TestFlight and App Store automation, store text and screenshots |
-| `docs/superpowers/` | Design notes and plans for past features |
 
 If you want the deep dive, read [`CLAUDE.md`](CLAUDE.md). It was written for coding agents, but it works just as well for humans. It covers the architecture, why things are built the way they are, and a whole lot of bugs I've already found the hard way.
 
