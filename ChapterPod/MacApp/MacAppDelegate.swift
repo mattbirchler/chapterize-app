@@ -52,6 +52,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidatio
         let app = MacApp()
         MacApp.shared = app
         app.start()
+        SoftwareUpdate.start()
         if !pendingOpenURLs.isEmpty {
             let urls = pendingOpenURLs
             pendingOpenURLs = []
@@ -111,6 +112,10 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidatio
         MacApp.shared?.showSettings()
     }
 
+    @objc func checkForUpdates(_ sender: Any?) {
+        SoftwareUpdate.checkForUpdates()
+    }
+
     @objc func showLibrary(_ sender: Any?) {
         MacApp.shared?.showLibrary()
     }
@@ -154,6 +159,8 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidatio
             return manager?.canRedo ?? false
         case #selector(openDocument(_:)), #selector(showSettingsWindow(_:)), #selector(showLibrary(_:)):
             return MacApp.shared != nil
+        case #selector(checkForUpdates(_:)):
+            return SoftwareUpdate.canCheckForUpdates
         case #selector(showNextEpisode(_:)), #selector(showPreviousEpisode(_:)):
             return (MacApp.shared?.libraryDocuments.count ?? 0) > 1
         default:

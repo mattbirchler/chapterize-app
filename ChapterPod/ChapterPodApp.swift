@@ -54,6 +54,7 @@ struct ChapterPodApp: App {
                 .environment(\.audioPlayerService, audioPlayer)
                 .task {
                     inboxService.start(appState: appState)
+                    SoftwareUpdate.start()
                 }
                 .onAppear {
                     ScreenshotDemo.prepareWindowAndCaptureIfNeeded()
@@ -69,6 +70,13 @@ struct ChapterPodApp: App {
             PlaybackMenuCommands(audioPlayer: audioPlayer, appState: appState)
             DocumentMenuCommands(appState: appState, editorWindows: editorWindows)
             ViewMenuCommands()
+            CommandGroup(after: .appInfo) {
+                if SoftwareUpdate.isSupported {
+                    Button("Check for Updates\u{2026}") {
+                        SoftwareUpdate.checkForUpdates()
+                    }
+                }
+            }
             CommandGroup(after: .appSettings) {
                 Button("Switch to the New Mac Interface") {
                     MacInterface.switchTo(classic: false)
