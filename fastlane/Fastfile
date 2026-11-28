@@ -1,0 +1,432 @@
+default_platform(:ios)
+
+platform :ios do
+  desc "Run the unit tests on macOS (the gate every beta passes through)"
+  lane :test do
+    # Unit tests only: the UI test target has a known-failing generated stub
+    # and exercises nothing that matters.
+    run_tests(
+      project: "ChapterPod.xcodeproj",
+      scheme: "ChapterPod",
+      destination: "platform=macOS",
+      only_testing: ["ChapterPodTests"],
+      clean: false,
+      output_directory: "build/test-output"
+    )
+  end
+
+  desc "Build and upload new iOS and macOS betas to TestFlight (platform:mac or platform:ios for one only)"
+  lane :beta do |options|
+    mac_only = options[:platform] == "mac"
+    ios_only = options[:platform] == "ios"
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: ENV.fetch("ASC_KEY_PATH")
+    )
+
+    auth_xcargs =
+      "-allowProvisioningUpdates " \
+      "-authenticationKeyPath #{File.expand_path(ENV.fetch('ASC_KEY_PATH'))} " \
+      "-authenticationKeyID #{ENV.fetch('ASC_KEY_ID')} " \
+      "-authenticationKeyIssuerID #{ENV.fetch('ASC_ISSUER_ID')}"
+
+    # Nothing ships on a red suite. Runs before the version bump so a
+    # failure leaves no commit behind.
+    test
+
+    # Both platforms ship with the same build number: one past the highest
+    # already on TestFlight on either side.
+    build_number = [
+      latest_testflight_build_number(api_key: api_key, platform: "ios", initial_build_number: 0),
+      latest_testflight_build_number(api_key: api_key, platform: "osx", initial_build_number: 0)
+    ].max + 1
+    increment_build_number(build_number: build_number, xcodeproj: "ChapterPod.xcodeproj")
+
+    # agvtool can't read MARKETING_VERSION from this project (generated
+    # Info.plist), so resolve it through xcodebuild instead.
+    marketing_version = sh(
+      "xcodebuild -showBuildSettings -project ../ChapterPod.xcodeproj -scheme ChapterPod " \
+      "-destination 'generic/platform=iOS' 2>/dev/null | awk '/ MARKETING_VERSION =/ { print $3; exit }'"
+    ).strip
+
+    commit_version_bump(
+      message: "#{marketing_version} build #{build_number}",
+      xcodeproj: "ChapterPod.xcodeproj",
+      ignore: /xcuserstate/
+    )
+
+    # iOS
+    unless mac_only
+      build_app(
+        project: "ChapterPod.xcodeproj",
+        scheme: "ChapterPod",
+        destination: "generic/platform=iOS",
+        output_directory: "build",
+        export_method: "app-store",
+        xcargs: auth_xcargs
+      )
+
+      upload_to_testflight(
+        api_key: api_key,
+        skip_waiting_for_build_processing: true
+      )
+    end
+
+    unless ios_only
+      # macOS — gym only treats a multiplatform target as a Mac build when
+      # sdk is macosx; with destination alone it looks for an .ipa and fails.
+      build_app(
+        project: "ChapterPod.xcodeproj",
+        scheme: "ChapterPod",
+        destination: "generic/platform=macOS",
+        sdk: "macosx",
+        output_directory: "build",
+        export_method: "app-store",
+        xcargs: auth_xcargs
+      )
+
+      upload_to_testflight(
+        api_key: api_key,
+        pkg: lane_context[SharedValues::PKG_OUTPUT_PATH],
+        app_platform: "osx",
+        skip_waiting_for_build_processing: true
+      )
+    end
+  end
+
+  desc "Generate framed App Store screenshots for iPhone, iPad, and Mac"
+  lane :screenshots do
+    # Captures via the Debug-only demo mode (-ScreenshotDemo), then frames
+    # with Apple Frames bezels and composes marketing canvases.
+    # Output: fastlane/screenshots/final/{iphone,ipad,mac}/
+    sh("../scripts/capture_screenshots.sh")
+    sh("python3 ../scripts/compose_screenshots.py")
+  end
+
+  desc "Upload App Store screenshots from fastlane/screenshots/deliver (both platforms, or platform:ios / platform:osx)"
+  lane :upload_screenshots do |options|
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: ENV.fetch("ASC_KEY_PATH")
+    )
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(**api_key)
+    app = Spaceship::ConnectAPI::App.find("birchtree.ChapterPod")
+
+    # Straight through Spaceship rather than deliver: deliver's overwrite
+    # appended instead of replacing (fastlane 2.238), and it does not know the
+    # iPhone Duo slot. Each set is wiped, then uploaded in file-name order,
+    # which is the order the store shows.
+    root = File.expand_path("screenshots/deliver", __dir__)
+    plans = {
+      "ios" => [Spaceship::ConnectAPI::Platform::IOS, {
+        "APP_IPHONE_67" => "ios/en-US/iphone_*.png",          # the 6.9" slot keeps the old _67 name
+        "APP_IPHONE_DUO" => "ios/en-US/duo_*.png",            # inner display, 2007x2853
+        "APP_IPAD_PRO_3GEN_129" => "ios/en-US/ipad_*.png"
+      }],
+      "osx" => [Spaceship::ConnectAPI::Platform::MAC_OS, {
+        "APP_DESKTOP" => "mac/en-US/mac_*.png"
+      }]
+    }
+    plans = plans.slice(options[:platform]) if options[:platform]
+    UI.user_error!("platform must be ios or osx") if plans.empty?
+    editable = %w[PREPARE_FOR_SUBMISSION DEVELOPER_REJECTED REJECTED METADATA_REJECTED]
+
+    plans.each do |name, (platform, sets_plan)|
+      version = app.get_edit_app_store_version(platform: platform, includes: "appStoreVersionLocalizations")
+      UI.user_error!("No editable #{name} App Store version") if version.nil?
+      # Screenshots on a version that is already in review cannot be replaced.
+      unless editable.include?(version.app_store_state)
+        UI.user_error!("#{name} #{version.version_string} is #{version.app_store_state}; screenshots can only change while it is editable")
+      end
+      locale = version.app_store_version_localizations.find { |l| l.locale == "en-US" }
+      sets = locale.get_app_screenshot_sets
+      sets_plan.each do |display_type, glob|
+        files = Dir[File.join(root, glob)].sort
+        # A lane that globs nothing must not report success.
+        UI.user_error!("No #{glob} files in #{root}") if files.empty?
+        set = sets.find { |s| s.screenshot_display_type == display_type } ||
+              locale.create_app_screenshot_set(attributes: { screenshotDisplayType: display_type })
+        # A set created just now comes back without a screenshots list.
+        (set.app_screenshots || []).each(&:delete!)
+        files.each do |file|
+          Spaceship::ConnectAPI::AppScreenshot.create(app_screenshot_set_id: set.id, path: file, wait_for_processing: false)
+          UI.message("#{name} #{version.version_string}: uploaded #{File.basename(file)} to #{display_type}")
+        end
+      end
+    end
+    UI.success("Screenshots uploaded; App Store Connect processes them in the background.")
+  end
+
+  desc "Build and upload only the macOS beta at the current build number (no version bump)"
+  lane :beta_mac do
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: ENV.fetch("ASC_KEY_PATH")
+    )
+
+    auth_xcargs =
+      "-allowProvisioningUpdates " \
+      "-authenticationKeyPath #{File.expand_path(ENV.fetch('ASC_KEY_PATH'))} " \
+      "-authenticationKeyID #{ENV.fetch('ASC_KEY_ID')} " \
+      "-authenticationKeyIssuerID #{ENV.fetch('ASC_ISSUER_ID')}"
+
+    build_app(
+      project: "ChapterPod.xcodeproj",
+      scheme: "ChapterPod",
+      destination: "generic/platform=macOS",
+      sdk: "macosx",
+      output_directory: "build",
+      export_method: "app-store",
+      xcargs: auth_xcargs
+    )
+
+    upload_to_testflight(
+      api_key: api_key,
+      pkg: lane_context[SharedValues::PKG_OUTPUT_PATH],
+      app_platform: "osx",
+      skip_waiting_for_build_processing: true
+    )
+  end
+
+  desc "Set the TestFlight 'What to Test' notes on the latest build (iOS + macOS, or platform:mac / platform:ios) from fastlane/whattotest.txt"
+  lane :test_notes do |options|
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: ENV.fetch("ASC_KEY_PATH")
+    )
+
+    notes = File.read(File.join(__dir__, "whattotest.txt")).strip
+
+    build_number = [
+      latest_testflight_build_number(api_key: api_key, platform: "ios", initial_build_number: 0),
+      latest_testflight_build_number(api_key: api_key, platform: "osx", initial_build_number: 0)
+    ].max.to_s
+
+    platforms = { "mac" => %w[osx], "ios" => %w[ios] }.fetch(options[:platform], %w[ios osx])
+    platforms.each do |platform|
+      upload_to_testflight(
+        api_key: api_key,
+        app_platform: platform,
+        build_number: build_number,
+        distribute_only: true,
+        changelog: notes,
+        notify_external_testers: false
+      )
+    end
+  end
+
+  desc "Attach a TestFlight build to the editable iOS App Store version (no review submission)"
+  lane :set_ios_release_build do |options|
+    attach_release_build(options.merge(label: "iOS", platform: Spaceship::ConnectAPI::Platform::IOS))
+  end
+
+  desc "Attach a TestFlight build to the editable macOS App Store version (no review submission)"
+  lane :set_mac_release_build do |options|
+    attach_release_build(options.merge(label: "macOS", platform: Spaceship::ConnectAPI::Platform::MAC_OS))
+  end
+
+  desc "Attach the current build to the editable App Store version on both platforms (no review submission)"
+  lane :set_release_builds do |options|
+    set_ios_release_build(options)
+    set_mac_release_build(options)
+  end
+
+  # Shared by the per-platform lanes above: waits for the build to finish
+  # processing (beta uploads without waiting) and selects it on the editable
+  # App Store version. Never submits anything for review.
+  private_lane :attach_release_build do |options|
+    label = options[:label]
+    platform = options[:platform]
+
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: ENV.fetch("ASC_KEY_PATH")
+    )
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(**api_key)
+
+    app = Spaceship::ConnectAPI::App.find("birchtree.ChapterPod")
+
+    # MARKETING_VERSION is shared by both platforms, so resolving it against
+    # the iOS destination is fine regardless of which platform we're attaching.
+    marketing_version = options[:version] || sh(
+      "xcodebuild -showBuildSettings -project ../ChapterPod.xcodeproj -scheme ChapterPod " \
+      "-destination 'generic/platform=iOS' 2>/dev/null | awk '/ MARKETING_VERSION =/ { print $3; exit }'"
+    ).strip
+
+    build_number = (options[:build_number] || get_build_number(xcodeproj: "ChapterPod.xcodeproj")).to_s
+
+    version = app.get_edit_app_store_version(platform: platform)
+    UI.user_error!("No editable #{label} App Store version to attach a build to") unless version
+    unless version.version_string == marketing_version
+      UI.user_error!("Editable #{label} version is #{version.version_string}, expected #{marketing_version}")
+    end
+
+    # get_build raises "No data" rather than returning nil when nothing is
+    # attached yet, which is the normal state for a fresh version.
+    current = begin
+      version.get_build
+    rescue StandardError
+      nil
+    end
+    UI.message("#{label} version #{version.version_string} currently has build #{current&.version || 'none'} attached")
+
+    # The build has to finish processing before it can be attached, and
+    # `beta` uploads without waiting, so poll for it here.
+    build = nil
+    40.times do
+      build = Spaceship::ConnectAPI::Build.all(
+        app_id: app.id,
+        version: marketing_version,
+        build_number: build_number,
+        platform: platform
+      ).first
+
+      break if build && build.processed?
+
+      UI.message("Waiting for #{label} build #{marketing_version} (#{build_number}) to finish processing...")
+      sleep(30)
+    end
+
+    UI.user_error!("#{label} build #{marketing_version} (#{build_number}) never appeared") unless build
+    unless build.processed?
+      UI.user_error!("#{label} build #{marketing_version} (#{build_number}) is still processing")
+    end
+
+    version.select_build(build_id: build.id)
+    UI.success("Attached build #{marketing_version} (#{build_number}) to #{label} App Store version #{version.version_string}. Not submitted for review.")
+  end
+
+  desc "Submit the editable App Store version for review on both platforms (or platform:ios / platform:osx). Requires build_number: and refuses if a different build is attached."
+  lane :submit_review do |options|
+    expected = options[:build_number]&.to_s
+    UI.user_error!("Pass build_number: so the wrong build is never submitted") if expected.to_s.empty?
+
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: ENV.fetch("ASC_KEY_PATH")
+    )
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(**api_key)
+    app = Spaceship::ConnectAPI::App.find("birchtree.ChapterPod")
+
+    platforms = {
+      "ios" => [["iOS", Spaceship::ConnectAPI::Platform::IOS]],
+      "osx" => [["macOS", Spaceship::ConnectAPI::Platform::MAC_OS]]
+    }.fetch(options[:platform]) { [["iOS", Spaceship::ConnectAPI::Platform::IOS], ["macOS", Spaceship::ConnectAPI::Platform::MAC_OS]] }
+
+    # Check everything before submitting anything, so one platform is never
+    # sent while the other turns out not to be ready.
+    ready = platforms.map do |label, platform|
+      version = app.get_edit_app_store_version(platform: platform)
+      UI.user_error!("No editable #{label} App Store version") unless version
+      build = begin
+        version.get_build
+      rescue StandardError
+        nil
+      end
+      unless build && build.version.to_s == expected
+        UI.user_error!("#{label} #{version.version_string} has build #{build&.version || 'none'} attached, expected #{expected}")
+      end
+      if app.get_in_progress_review_submission(platform: platform)
+        UI.user_error!("#{label} already has a review submission in progress")
+      end
+      UI.message("#{label} #{version.version_string} (#{build.version}) is ready to submit, state #{version.app_version_state}")
+      [label, platform, version]
+    end
+
+    ready.each do |label, platform, version|
+      submission = app.get_ready_review_submission(platform: platform, includes: "items")
+      if submission.nil?
+        submission = app.create_review_submission(platform: platform)
+      elsif !submission.items.empty?
+        UI.user_error!("#{label} has an open review submission with other items; clear it in App Store Connect first")
+      end
+      submission.add_app_store_version_to_review_items(app_store_version_id: version.id)
+      submission.submit_for_review
+      UI.success("Submitted #{label} #{version.version_string} (#{expected}) for review")
+    end
+  end
+
+  desc "Upload App Store description and release notes (iOS and macOS) from fastlane/metadata"
+  lane :upload_metadata do
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: ENV.fetch("ASC_KEY_PATH")
+    )
+
+    marketing_version = sh(
+      "xcodebuild -showBuildSettings -project ../ChapterPod.xcodeproj -scheme ChapterPod " \
+      "-destination 'generic/platform=iOS' 2>/dev/null | awk '/ MARKETING_VERSION =/ { print $3; exit }'"
+    ).strip
+
+    # iOS and macOS descriptions differ (system requirements, the CLI, privacy
+    # URL), so each platform gets its own metadata directory. Only the fields
+    # with files on disk are touched; keywords and URLs are left alone.
+    # Paths resolve from the project root, not the fastlane directory.
+    {
+      "ios" => "./fastlane/metadata/ios",
+      "osx" => "./fastlane/metadata/mac"
+    }.each do |platform, path|
+      deliver(
+        api_key: api_key,
+        platform: platform,
+        app_version: marketing_version,
+        metadata_path: path,
+        skip_binary_upload: true,
+        skip_screenshots: true,
+        skip_metadata: false,
+        skip_app_version_update: false,
+        submit_for_review: false,
+        run_precheck_before_submit: false,
+        force: true
+      )
+    end
+  end
+
+  desc "Report App Store Connect state for both platforms: live version, editable version, attached build"
+  lane :asc_status do
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: ENV.fetch("ASC_KEY_PATH")
+    )
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(**api_key)
+    app = Spaceship::ConnectAPI::App.find("birchtree.ChapterPod")
+
+    {
+      "iOS" => Spaceship::ConnectAPI::Platform::IOS,
+      "macOS" => Spaceship::ConnectAPI::Platform::MAC_OS
+    }.each do |label, platform|
+      live = app.get_live_app_store_version(platform: platform)
+      edit = app.get_edit_app_store_version(platform: platform)
+      UI.important("#{label}:")
+      UI.message("  live:     #{live&.version_string || 'none'} (#{live&.app_store_state})")
+      UI.message("  editable: #{edit&.version_string || 'none'} (#{edit&.app_store_state})")
+
+      latest = Spaceship::ConnectAPI::Build.all(app_id: app.id, platform: platform, sort: "-uploadedDate")
+      latest.first(3).each do |b|
+        UI.message("  testflight build: #{b.version} (#{b.processing_state})")
+      end
+      if edit
+        # get_build raises "No data" rather than returning nil when the
+        # version has no build attached yet.
+        b = begin
+          edit.get_build
+        rescue StandardError
+          nil
+        end
+        UI.message("  attached build: #{b&.version || 'none'}")
+        UI.message("  release type: #{edit.release_type}")
+        loc = edit.get_app_store_version_localizations.find { |l| l.locale == "en-US" }
+        first_line = loc&.whats_new.to_s.split("\n").first
+        UI.message("  whats new (#{loc&.whats_new.to_s.length} chars): #{first_line}")
+      end
+    end
+  end
+end

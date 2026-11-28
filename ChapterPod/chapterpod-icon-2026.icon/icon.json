@@ -1,0 +1,114 @@
+{
+  "features" : [
+    "refractivity"
+  ],
+  "fill" : {
+    "automatic-gradient" : "display-p3:0.31804,0.68733,0.96783,1.00000"
+  },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "blend-mode" : "normal",
+          "fill" : {
+            "solid" : "display-p3:0.98293,1.00000,0.99586,1.00000"
+          },
+          "hidden" : true,
+          "image-name" : "User-Podcast--Streamline-Plump.svg",
+          "name" : "Layer",
+          "position" : {
+            "scale" : 24.8,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.7
+      }
+    },
+    {
+      "layers" : [
+        {
+          "image-name" : "circle.svg",
+          "name" : "circle",
+          "position" : {
+            "scale" : 0.7,
+            "translation-in-points" : [
+              57.0234375,
+              -55.3515625
+            ]
+          }
+        }
+      ],
+      "position" : {
+        "scale" : 1,
+        "translation-in-points" : [
+          -8.765625,
+          2.9453125
+        ]
+      },
+      "refractivity" : {
+        "depth" : 0.3633984375,
+        "enabled" : true,
+        "strength" : 0.25359375
+      },
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.9
+      }
+    },
+    {
+      "layers" : [
+        {
+          "image-name" : "circle.svg",
+          "name" : "circle",
+          "position" : {
+            "scale" : 0.7,
+            "translation-in-points" : [
+              -46.90625,
+              61.546875
+            ]
+          }
+        }
+      ],
+      "position" : {
+        "scale" : 1,
+        "translation-in-points" : [
+          -8.765625,
+          2.9453125
+        ]
+      },
+      "refractivity" : {
+        "depth" : 0.9673828125,
+        "enabled" : true,
+        "strength" : -0.8687109375
+      },
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.9
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "circles" : [
+      "watchOS"
+    ],
+    "squares" : "shared"
+  }
+}

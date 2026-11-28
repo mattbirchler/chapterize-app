@@ -1,0 +1,133 @@
+{
+  "fill" : {
+    "automatic-gradient" : "srgb:0.00000,0.39049,1.00000,1.00000"
+  },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "fill" : "automatic",
+          "hidden" : true,
+          "image-name" : "Script-2--Streamline-Plump.svg",
+          "name" : "Script-2--Streamline-Plump",
+          "position" : {
+            "scale" : 16,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "fill" : {
+            "solid" : "srgb:0.80493,0.88741,1.00000,1.00000"
+          },
+          "hidden" : false,
+          "image-name" : "Voice-Mail--Streamline-Plump.svg",
+          "name" : "Voice-Mail--Streamline-Plump",
+          "position" : {
+            "scale" : 14,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.5
+      }
+    },
+    {
+      "hidden" : true,
+      "layers" : [
+        {
+          "image-name" : "Microphone-1--Streamline-Ultimate.svg",
+          "name" : "Microphone-1--Streamline-Ultimate",
+          "position" : {
+            "scale" : 20,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "fill" : {
+            "solid" : "srgb:0.96471,0.97359,1.00000,1.00000"
+          },
+          "image-name" : "Interface-Essential-Microphone--Streamline-Pixel.svg",
+          "name" : "Interface-Essential-Microphone--Streamline-Pixel",
+          "position" : {
+            "scale" : 15,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "fill" : {
+            "solid" : "srgb:0.99066,0.93817,0.89218,1.00000"
+          },
+          "image-name" : "circle.svg",
+          "name" : "circle",
+          "position" : {
+            "scale" : 1,
+            "translation-in-points" : [
+              0,
+              -400
+            ]
+          }
+        },
+        {
+          "fill" : {
+            "solid" : "srgb:0.38343,0.81611,1.00000,1.00000"
+          },
+          "image-name" : "circle.svg",
+          "name" : "circle",
+          "position" : {
+            "scale" : 1.4,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "fill" : {
+            "solid" : "srgb:0.70971,0.93817,1.00000,1.00000"
+          },
+          "image-name" : "circle.svg",
+          "name" : "circle",
+          "position" : {
+            "scale" : 1.8,
+            "translation-in-points" : [
+              0,
+              410
+            ]
+          }
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.5
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "circles" : [
+      "watchOS"
+    ],
+    "squares" : "shared"
+  }
+}

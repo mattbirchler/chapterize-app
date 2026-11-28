@@ -1,0 +1,24 @@
+.superpowers/
+ChapterPod.xcodeproj/project.xcworkspace/xcuserdata/matt.xcuserdatad/UserInterfaceState.xcuserstate
+*.xcuserstate
+
+# fastlane
+fastlane/.env
+fastlane/report.xml
+fastlane/README.md
+build/
+xcuserdata/
+AudioLevelerCore/.build/
+
+# screenshot pipeline intermediates (final/ is kept)
+fastlane/screenshots/raw/
+fastlane/screenshots/framed/
+fastlane/screenshots/deliver/
+
+# Bundled ffmpeg binaries (built by scripts/build_ffmpeg.sh)
+Vendor/ffmpeg/ffmpeg
+Vendor/ffmpeg/ffprobe
+.bench/
+
+# logs
+*.log

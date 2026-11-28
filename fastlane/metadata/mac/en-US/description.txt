@@ -1,0 +1,54 @@
+Chapterize is a complete post-production toolkit for podcasters. Add chapters, generate transcripts, clean up your audio, and keep an eye on your shows, all in one app that runs natively on Mac, iPhone, and iPad.
+
+CHAPTERS
+
+- Mark chapters as you listen: press M to drop a chapter at the playhead, then type its title
+- Chapters, transcript, and the selected chapter's details side by side in one window
+- A waveform timeline with every chapter on it. Drag a marker to move its chapter.
+- Full chapter support: titles, artwork, and links
+- Import chapters from YouTube-style text, or from markers you set in Logic Pro and other DAWs
+- Have a first draft of chapters written from your transcript, on supported Macs
+- Select several chapters to nudge, copy, paste, or delete them together
+- Undo for every edit
+- Review everything going into the file before you export
+
+TRANSCRIPTS
+
+- Generate transcripts on device with Apple's Speech APIs. Your audio is never uploaded anywhere.
+- Have transcription start automatically as soon as a file finishes importing
+- Import and export SRT and VTT subtitle files
+- Search the whole transcript, play from any line, and start a chapter at any line
+
+AUDIO
+
+- Enhance Audio reduces background noise and levels your episode to podcast loudness, with one click to go back to the original
+
+SHOWS
+
+- Add your podcast by searching Apple Podcasts, or by pasting an RSS feed
+- See recent episodes, show notes, artwork, and your Apple Podcasts rating broken down by country
+- Play any episode straight from its feed
+- Copy episode links and embed codes, or download episode audio
+- Drop a new recording onto a show to start editing with the title and artwork already filled in
+
+BUILT FOR THE MAC
+
+- Every feature is in the menu bar, with keyboard shortcuts throughout, including J, K, and L to shuttle through audio
+- A companion command line tool, installable with Homebrew, sends audio and transcripts straight into the app so you can script your workflow
+- Your episodes, chapters, transcripts, and shows sync through iCloud to your other devices
+
+FILES
+
+- Opens MP3, M4A, MP4, M4B, WAV, and AIFF
+- Always exports MP3 with chapters embedded, so your episode works in every podcast app
+
+PRICING
+
+- Free, with every feature and no limits
+- No subscription and no in-app purchase
+
+System Requirements
+
+- macOS 26 or later
+
+Privacy policy https://birchtree.productions/apps/chapterpod/privacy.html
