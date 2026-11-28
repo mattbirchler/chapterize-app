@@ -30,7 +30,6 @@ APP = (170, 205)                     # icon centres, points
 APPLICATIONS = (490, 205)
 ICON = 128
 
-SF = "/System/Library/Fonts/SFNS.ttf"
 SF_MONO = "/System/Library/Fonts/SFNSMono.ttf"
 BLUE = (2, 136, 255)
 DEEP = (0, 92, 214)
@@ -84,7 +83,7 @@ def render(scale):
         x += d.textlength(ch, font=label) + 1.6 * s
 
     # The arrow between the two icons is a chapter timeline: a hairline with a
-    # tick at each chapter start, flags on a few, ending in an arrowhead.
+    # few chapter flags on it, ending in an arrowhead.
     x0 = (APP[0] + ICON // 2 + 22) * s
     x1 = (APPLICATIONS[0] - ICON // 2 - 22) * s
     cy = (APP[1] - 6) * s
@@ -94,19 +93,10 @@ def render(scale):
     d.polygon([(x1, cy), (x1 - head, cy - head * 0.62), (x1 - head, cy + head * 0.62)], fill=WHITE + (245,))
     span = x1 - head - 10 * s - x0
     marks = [m for m in chapter_marks() if 0.02 < m < 0.98]
-    for i, m in enumerate(marks):
-        tx = x0 + span * m
-        d.line([(tx, cy - 5 * s), (tx, cy + 5 * s)], fill=WHITE + (150,), width=lw)
     for i, m in enumerate(marks[1::3][:5]):
         tx = x0 + span * m
         d.line([(tx, cy - 15 * s), (tx, cy + 5 * s)], fill=WHITE + (235,), width=lw)
         d.polygon([(tx, cy - 15 * s), (tx + 8 * s, cy - 15 * s), (tx, cy - 7 * s)], fill=FLAGS[i % len(FLAGS)] + (255,))
-
-    # One line of instruction under the icons and their Finder labels.
-    line = "Drag Chapterize to Applications"
-    body = font(SF, "Medium", 14 * s)
-    tw = d.textlength(line, font=body)
-    d.text(((W * s - tw) / 2, 340 * s), line, font=body, fill=WHITE + (235,))
 
     return Image.alpha_composite(img, layer).convert("RGB")
 
