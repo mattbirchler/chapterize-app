@@ -217,13 +217,24 @@ platform :ios do
       exported_build = `/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "#{app}/Contents/Info.plist"`.strip
       UI.user_error!("Export is build #{exported_build}, expected #{build}") unless exported_build == build
 
-      # A plain DMG: the app beside a link to Applications.
+      # The DMG window: the app and a link to Applications laid out over
+      # fastlane/dmg/background.tiff (scripts/make_dmg_background.py, which
+      # documents the positions used here). create-dmg arranges the window by
+      # scripting Finder, so this step needs a logged-in session.
+      UI.user_error!("create-dmg is missing: brew install create-dmg") unless system("which create-dmg > /dev/null")
       staging = File.join(out, "dmg")
       FileUtils.mkdir_p(staging)
       run.call("ditto", app, File.join(staging, "Chapterize.app"))
-      File.symlink("/Applications", File.join(staging, "Applications"))
       dmg = File.join(out, "Chapterize.dmg")
-      run.call("hdiutil", "create", "-quiet", "-volname", "Chapterize", "-srcfolder", staging, "-ov", "-format", "UDZO", dmg)
+      run.call(
+        "create-dmg", "--volname", "Chapterize",
+        "--background", File.join(root, "fastlane/dmg/background.tiff"),
+        "--window-pos", "200", "120", "--window-size", "660", "452",
+        "--icon-size", "128", "--text-size", "13",
+        "--icon", "Chapterize.app", "170", "205", "--hide-extension", "Chapterize.app",
+        "--app-drop-link", "490", "205",
+        "--no-internet-enable", dmg, staging
+      )
       run.call("codesign", "--sign", "Developer ID Application: Matt Birchler (ZPU7B69KH3)", "--timestamp", dmg)
 
       # Notarize and staple, so Gatekeeper opens it without a network round trip.
