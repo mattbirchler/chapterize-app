@@ -6,11 +6,12 @@
 
 <p align="center">
   <b>Add chapters to podcast episodes on iPhone, iPad and Mac.</b><br>
-  Free on the App Store. No subscription, no in-app purchase, no analytics.
+  Free on the App Store, or as a direct download for the Mac. No subscription, no in-app purchase, no analytics.
 </p>
 
 <p align="center">
   <a href="https://birchtree.productions/apps/chapterpod/">Website</a> ·
+  <a href="https://github.com/mattbirchler/chapterize-app/releases/latest/download/Chapterize.dmg">Download for Mac</a> ·
   <a href="https://github.com/mattbirchler/chapterize">Command line tool</a> ·
   <a href="LICENSE">MIT License</a>
 </p>
@@ -161,6 +162,8 @@ xcodebuild -project ChapterPod.xcodeproj -scheme ChapterPod \
 ```
 
 If Xcode 27 is still a beta on your Mac, stick `DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer` in front of that.
+
+There's also a `ChapterizeDirect` scheme. It's the same app with [Sparkle](https://sparkle-project.org) added for updates, and it's what the Mac download on the releases page is built from. The App Store version comes from the `ChapterPod` scheme and has no updater in it. You don't need `ChapterizeDirect` unless you're working on the update flow.
 
 ### Tests
 

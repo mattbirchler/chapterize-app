@@ -10,6 +10,10 @@
 		C9903CCC2F0811E800AA9E5C /* ChapterPodIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = C9903CCB2F0811E700AA9E5C /* ChapterPodIcon.icon */; };
 		C9B0AEE0302386F7003C398E /* AudioLevelerCore in Frameworks */ = {isa = PBXBuildFile; productRef = CAFE0000000000000000B002 /* AudioLevelerCore */; };
 		C9FDBC8C2F109090009C7D14 /* SwiftLAME in Frameworks */ = {isa = PBXBuildFile; productRef = C9FDBC8B2F109090009C7D14 /* SwiftLAME */; };
+		D1EC00000000000000000001 /* ChapterPodIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = C9903CCB2F0811E700AA9E5C /* ChapterPodIcon.icon */; };
+		D1EC00000000000000000002 /* AudioLevelerCore in Frameworks */ = {isa = PBXBuildFile; productRef = D1EC00000000000000000013 /* AudioLevelerCore */; };
+		D1EC00000000000000000003 /* SwiftLAME in Frameworks */ = {isa = PBXBuildFile; productRef = D1EC00000000000000000012 /* SwiftLAME */; };
+		D1EC00000000000000000004 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = D1EC00000000000000000011 /* Sparkle */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -34,6 +38,7 @@
 		C9903C822F0743DC00AA9E5C /* ChapterPodTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ChapterPodTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C9903C8C2F0743DC00AA9E5C /* ChapterPodUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ChapterPodUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C9903CCB2F0811E700AA9E5C /* ChapterPodIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = ChapterPodIcon.icon; sourceTree = "<group>"; };
+		D1EC00000000000000000005 /* Chapterize.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Chapterize.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -44,6 +49,13 @@
 			);
 			target = C9903C722F0743DB00AA9E5C /* ChapterPod */;
 		};
+		D1EC00000000000000000006 /* Exceptions for "ChapterPod" folder in "ChapterizeDirect" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = D1EC0000000000000000000C /* ChapterizeDirect */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -51,6 +63,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				C97490862F0957FB000F721A /* Exceptions for "ChapterPod" folder in "ChapterPod" target */,
+				D1EC00000000000000000006 /* Exceptions for "ChapterPod" folder in "ChapterizeDirect" target */,
 			);
 			path = ChapterPod;
 			sourceTree = "<group>";
@@ -91,6 +104,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D1EC00000000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D1EC00000000000000000002 /* AudioLevelerCore in Frameworks */,
+				D1EC00000000000000000003 /* SwiftLAME in Frameworks */,
+				D1EC00000000000000000004 /* Sparkle in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -110,6 +133,7 @@
 			isa = PBXGroup;
 			children = (
 				C9903C732F0743DB00AA9E5C /* Chapterize.app */,
+				D1EC00000000000000000005 /* Chapterize.app */,
 				C9903C822F0743DC00AA9E5C /* ChapterPodTests.xctest */,
 				C9903C8C2F0743DC00AA9E5C /* ChapterPodUITests.xctest */,
 			);
@@ -197,6 +221,33 @@
 			productReference = C9903C8C2F0743DC00AA9E5C /* ChapterPodUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		D1EC0000000000000000000C /* ChapterizeDirect */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D1EC0000000000000000000D /* Build configuration list for PBXNativeTarget "ChapterizeDirect" */;
+			buildPhases = (
+				D1EC00000000000000000009 /* Sources */,
+				D1EC00000000000000000007 /* Frameworks */,
+				D1EC00000000000000000008 /* Resources */,
+				D1EC0000000000000000000B /* Add Sparkle keys to Info.plist */,
+				D1EC0000000000000000000A /* Embed ffmpeg (macOS) */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C9903C752F0743DB00AA9E5C /* ChapterPod */,
+			);
+			name = ChapterizeDirect;
+			packageProductDependencies = (
+				D1EC00000000000000000012 /* SwiftLAME */,
+				D1EC00000000000000000013 /* AudioLevelerCore */,
+				D1EC00000000000000000011 /* Sparkle */,
+			);
+			productName = ChapterizeDirect;
+			productReference = D1EC00000000000000000005 /* Chapterize.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -209,6 +260,9 @@
 				TargetAttributes = {
 					C9903C722F0743DB00AA9E5C = {
 						CreatedOnToolsVersion = 26.0;
+					};
+					D1EC0000000000000000000C = {
+						CreatedOnToolsVersion = 27.2;
 					};
 					C9903C812F0743DC00AA9E5C = {
 						CreatedOnToolsVersion = 26.0;
@@ -231,6 +285,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				C9FDBC8A2F109090009C7D14 /* XCRemoteSwiftPackageReference "swiftlame" */,
+				D1EC00000000000000000010 /* XCRemoteSwiftPackageReference "Sparkle" */,
 				CAFE0000000000000000B001 /* XCLocalSwiftPackageReference "AudioLevelerCore" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -241,6 +296,7 @@
 				C9903C722F0743DB00AA9E5C /* ChapterPod */,
 				C9903C812F0743DC00AA9E5C /* ChapterPodTests */,
 				C9903C8B2F0743DC00AA9E5C /* ChapterPodUITests */,
+				D1EC0000000000000000000C /* ChapterizeDirect */,
 			);
 		};
 /* End PBXProject section */
@@ -268,6 +324,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D1EC00000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D1EC00000000000000000001 /* ChapterPodIcon.icon in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
@@ -288,7 +352,46 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Embed the bundled ffmpeg/ffprobe into the macOS app. The sandboxed app\n# cannot read /opt/homebrew, so Enhance Audio needs its own copies.\nif [ \"$PLATFORM_NAME\" != \"macosx\" ]; then exit 0; fi\nSRC=\"$SRCROOT/Vendor/ffmpeg\"\nif [ ! -x \"$SRC/ffmpeg\" ] || [ ! -x \"$SRC/ffprobe\" ]; then\n  echo \"warning: Vendor/ffmpeg binaries missing. Run scripts/build_ffmpeg.sh to enable Enhance Audio.\"\n  exit 0\nfi\n# A release must ship the LGPL build, never a GPL one.\nif [ \"$CONFIGURATION\" = \"Release\" ] && \"$SRC/ffmpeg\" -hide_banner -version | grep -q -e \"--enable-gpl\" -e \"--enable-nonfree\"; then\n  echo \"error: Vendor/ffmpeg is a GPL build. Run scripts/build_ffmpeg.sh before a release build.\"\n  exit 1\nfi\nDEST=\"$CODESIGNING_FOLDER_PATH/Contents/MacOS\"\nmkdir -p \"$DEST\"\ncp -f \"$SRC/ffmpeg\" \"$SRC/ffprobe\" \"$DEST/\"\nif [ -n \"$EXPANDED_CODE_SIGN_IDENTITY\" ]; then\n  codesign --force --sign \"$EXPANDED_CODE_SIGN_IDENTITY\" --options runtime --entitlements \"$SRC/inherit.entitlements\" \"$DEST/ffmpeg\" \"$DEST/ffprobe\"\nfi\n";
+			shellScript = "# Shared with the ChapterizeDirect target.\n\"$SRCROOT/scripts/embed_ffmpeg.sh\"\n";
+		};
+		D1EC0000000000000000000A /* Embed ffmpeg (macOS) */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed ffmpeg (macOS)";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Shared with the ChapterizeDirect target.\n\"$SRCROOT/scripts/embed_ffmpeg.sh\"\n";
+		};
+		D1EC0000000000000000000B /* Add Sparkle keys to Info.plist */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Add Sparkle keys to Info.plist";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Sparkle reads its settings from Info.plist. The plist is shared with the\n# App Store target, which must not carry them, so they are added here.\nset -e\nPLIST=\"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"\nplutil -replace SUFeedURL -string \"$SPARKLE_FEED_URL\" \"$PLIST\"\nplutil -replace SUPublicEDKey -string \"$SPARKLE_PUBLIC_ED_KEY\" \"$PLIST\"\nplutil -replace SUEnableInstallerLauncherService -bool YES \"$PLIST\"\nplutil -replace SUEnableAutomaticChecks -bool YES \"$PLIST\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -308,6 +411,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		C9903C882F0743DC00AA9E5C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D1EC00000000000000000009 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -682,6 +792,112 @@
 			};
 			name = Release;
 		};
+		D1EC0000000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "chapterpod-icon-2026";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				CODE_SIGN_ENTITLEMENTS = "ChapterPod/ChapterPod-Direct.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 79;
+				DEVELOPMENT_TEAM = ZPU7B69KH3;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = NO;
+				ENABLE_RESOURCE_ACCESS_BLUETOOTH = NO;
+				ENABLE_RESOURCE_ACCESS_CALENDARS = NO;
+				ENABLE_RESOURCE_ACCESS_CAMERA = NO;
+				ENABLE_RESOURCE_ACCESS_CONTACTS = NO;
+				ENABLE_RESOURCE_ACCESS_LOCATION = NO;
+				ENABLE_RESOURCE_ACCESS_PRINTING = NO;
+				ENABLE_RESOURCE_ACCESS_USB = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ChapterPod/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Chapterize;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = birchtree.ChapterPod;
+				PRODUCT_NAME = Chapterize;
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = macosx;
+				SPARKLE_FEED_URL = "https://github.com/mattbirchler/chapterize-app/releases/latest/download/appcast.xml";
+				SPARKLE_PUBLIC_ED_KEY = "RWwh1K+ot5Hack9z0VnbP60bLgqCZVWLHyYuOWbJtKQ=";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DIRECT_DISTRIBUTION";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		D1EC0000000000000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "chapterpod-icon-2026";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				CODE_SIGN_ENTITLEMENTS = "ChapterPod/ChapterPod-Direct.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 79;
+				DEVELOPMENT_TEAM = ZPU7B69KH3;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = NO;
+				ENABLE_RESOURCE_ACCESS_BLUETOOTH = NO;
+				ENABLE_RESOURCE_ACCESS_CALENDARS = NO;
+				ENABLE_RESOURCE_ACCESS_CAMERA = NO;
+				ENABLE_RESOURCE_ACCESS_CONTACTS = NO;
+				ENABLE_RESOURCE_ACCESS_LOCATION = NO;
+				ENABLE_RESOURCE_ACCESS_PRINTING = NO;
+				ENABLE_RESOURCE_ACCESS_USB = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				EXCLUDED_SOURCE_FILE_NAMES = (
+					"Demo*.mp3",
+					"Demo*.jpg",
+					"Demo*.png",
+					DemoLibrary.json,
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ChapterPod/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Chapterize;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = birchtree.ChapterPod;
+				PRODUCT_NAME = Chapterize;
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = macosx;
+				SPARKLE_FEED_URL = "https://github.com/mattbirchler/chapterize-app/releases/latest/download/appcast.xml";
+				SPARKLE_PUBLIC_ED_KEY = "RWwh1K+ot5Hack9z0VnbP60bLgqCZVWLHyYuOWbJtKQ=";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DIRECT_DISTRIBUTION";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -721,6 +937,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		D1EC0000000000000000000D /* Build configuration list for PBXNativeTarget "ChapterizeDirect" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D1EC0000000000000000000E /* Debug */,
+				D1EC0000000000000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -739,6 +964,14 @@
 				revision = 45d1b021c2bd2bbd38b9669934c0584cda0d1b6b;
 			};
 		};
+		D1EC00000000000000000010 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.10.1;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -748,6 +981,20 @@
 			productName = SwiftLAME;
 		};
 		CAFE0000000000000000B002 /* AudioLevelerCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AudioLevelerCore;
+		};
+		D1EC00000000000000000011 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D1EC00000000000000000010 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+		D1EC00000000000000000012 /* SwiftLAME */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C9FDBC8A2F109090009C7D14 /* XCRemoteSwiftPackageReference "swiftlame" */;
+			productName = SwiftLAME;
+		};
+		D1EC00000000000000000013 /* AudioLevelerCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = AudioLevelerCore;
 		};

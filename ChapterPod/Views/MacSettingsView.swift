@@ -88,6 +88,7 @@ private struct GeneralSettingsTab: View {
     @AppStorage("chapterOffset") private var chapterOffset: Int = 0
     @AppStorage("mp3Quality") private var mp3QualityRawValue: Int = MP3Quality.standard.rawValue
     @AppStorage("autoTranscribeOnImport") private var autoTranscribeOnImport = false
+    @State private var checksForUpdates = SoftwareUpdate.automaticallyChecksForUpdates
 
     private var mp3Quality: Binding<MP3Quality> {
         Binding(
@@ -134,6 +135,18 @@ private struct GeneralSettingsTab: View {
                 }
             }
 
+            // Only in the copy downloaded from GitHub; the App Store updates its own.
+            if SoftwareUpdate.isSupported {
+                Section {
+                    Toggle(isOn: $checksForUpdates) {
+                        Text("Check for updates automatically")
+                        Text("Chapterize looks for a new version once a day and asks before installing it.")
+                    }
+                    .onChange(of: checksForUpdates) { _, newValue in
+                        SoftwareUpdate.automaticallyChecksForUpdates = newValue
+                    }
+                }
+            }
         }
         .formStyle(.grouped)
         .scrollDisabled(true)
@@ -221,7 +234,7 @@ private struct AboutSettingsTab: View {
             Section {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Acknowledgements")
-                    Text("Enhance Audio uses FFmpeg 8.1.3 (ffmpeg.org), which is licensed under the GNU Lesser General Public License, version 2.1. MP3 encoding uses LAME (lame.sourceforge.io), also under the LGPL.")
+                    Text("Enhance Audio uses FFmpeg 8.1.3 (ffmpeg.org), which is licensed under the GNU Lesser General Public License, version 2.1. MP3 encoding uses LAME (lame.sourceforge.io), also under the LGPL.\(SoftwareUpdate.isSupported ? " Updates are delivered by Sparkle (sparkle-project.org), under the MIT license." : "")")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

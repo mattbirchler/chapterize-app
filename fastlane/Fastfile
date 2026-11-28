@@ -95,6 +95,207 @@ platform :ios do
     end
   end
 
+  desc "Build, notarize and publish the direct-download Mac app: DMG + Sparkle appcast on a GitHub release (draft:true to review first, dry_run:true to stop before publishing)"
+  lane :mac_direct do |options|
+    # The copy people download from GitHub instead of the Mac App Store. It is
+    # the ChapterizeDirect target (same sources plus Sparkle), signed with
+    # Developer ID and notarized. Installed copies find the update through
+    # appcast.xml on the latest GitHub release, so every Mac release that goes
+    # to the App Store goes through here as well, at the same build number.
+    repo = "mattbirchler/chapterize-app"
+    root = File.expand_path("..", __dir__)
+    out = File.join(root, "build", "direct")
+    derived = File.join(root, "build", "DirectDerivedData")
+
+    # Real release notes are required: they are the GitHub release body and
+    # what Sparkle shows in its update window.
+    notes_path = File.expand_path(options[:notes_file] || "fastlane/metadata/mac/en-US/release_notes.txt", root)
+    notes = File.exist?(notes_path) ? File.read(notes_path).strip : ""
+    UI.user_error!("No release notes in #{notes_path}") if notes.empty?
+
+    key_file = ENV["SPARKLE_KEY_FILE"].to_s
+    unless key_file.empty? || File.exist?(key_file)
+      UI.user_error!("SPARKLE_KEY_FILE points at #{key_file}, which does not exist")
+    end
+
+    # Version and build come from the App Store target, so the two can never
+    # drift: Sparkle compares build numbers.
+    settings = sh(
+      "xcodebuild -showBuildSettings -project ../ChapterPod.xcodeproj -scheme ChapterPod " \
+      "-destination 'generic/platform=macOS' 2>/dev/null", log: false
+    )
+    version = settings[/ MARKETING_VERSION = (\S+)/, 1]
+    build = settings[/ CURRENT_PROJECT_VERSION = (\S+)/, 1]
+    UI.user_error!("Could not read the version from the project") if version.nil? || build.nil?
+    tag = "v#{version}-#{build}"
+    UI.important("Chapterize #{version} (#{build}), tag #{tag}")
+
+    publishing = !options[:dry_run]
+    if publishing
+      if system("gh", "release", "view", tag, "--repo", repo, out: File::NULL, err: File::NULL)
+        UI.user_error!("Release #{tag} already exists. Sparkle needs a higher build number for a new update.")
+      end
+      # The release tag points at this commit, so it has to be on GitHub.
+      UI.user_error!("Commit or stash your changes first") unless sh("git status --porcelain", log: false).strip.empty?
+      if sh("git branch -r --contains HEAD", log: false).strip.empty?
+        UI.user_error!("HEAD is not pushed. Push it so the release tag has a commit to point at.")
+      end
+    end
+
+    FileUtils.rm_rf(out)
+    FileUtils.mkdir_p(out)
+    archive = File.join(out, "Chapterize.xcarchive")
+
+    # iCloud needs a provisioning profile even outside the App Store. Xcode's
+    # automatic export asks for a cloud-managed Developer ID certificate,
+    # which an API key is not allowed to use, so the export signs manually
+    # with the Developer ID certificate in the keychain and a profile fetched
+    # (or created once) for it here.
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: ENV.fetch("ASC_KEY_PATH")
+    )
+    get_provisioning_profile(
+      api_key: api_key,
+      app_identifier: "birchtree.ChapterPod",
+      platform: "macos",
+      developer_id: true,
+      output_path: out
+    )
+    profile_name = lane_context[SharedValues::SIGH_NAME]
+    auth = [
+      "-allowProvisioningUpdates",
+      "-authenticationKeyPath", File.expand_path(ENV.fetch("ASC_KEY_PATH")),
+      "-authenticationKeyID", ENV.fetch("ASC_KEY_ID"),
+      "-authenticationKeyIssuerID", ENV.fetch("ASC_ISSUER_ID")
+    ]
+
+    Dir.chdir(root) do
+      run = lambda do |*cmd|
+        UI.command(cmd.join(" "))
+        UI.user_error!("#{cmd.first(2).join(' ')} failed") unless system(*cmd)
+      end
+
+      run.call(
+        "xcodebuild", "archive", "-quiet",
+        "-project", "ChapterPod.xcodeproj", "-scheme", "ChapterizeDirect",
+        "-configuration", "Release", "-destination", "generic/platform=macOS",
+        "-derivedDataPath", derived, "-archivePath", archive,
+        "MARKETING_VERSION=#{version}", "CURRENT_PROJECT_VERSION=#{build}", *auth
+      )
+
+      export_options = File.join(out, "ExportOptions.plist")
+      File.write(export_options, <<~PLIST)
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0">
+        <dict>
+          <key>method</key><string>developer-id</string>
+          <key>signingStyle</key><string>manual</string>
+          <key>signingCertificate</key><string>Developer ID Application</string>
+          <key>teamID</key><string>ZPU7B69KH3</string>
+          <key>provisioningProfiles</key>
+          <dict>
+            <key>birchtree.ChapterPod</key><string>#{profile_name}</string>
+          </dict>
+        </dict>
+        </plist>
+      PLIST
+      run.call(
+        "xcodebuild", "-exportArchive", "-quiet", "-archivePath", archive,
+        "-exportPath", out, "-exportOptionsPlist", export_options
+      )
+
+      app = File.join(out, "Chapterize.app")
+      # Refuse to ship the wrong thing: it must be the Sparkle build, signed
+      # with Developer ID, at the expected build number.
+      UI.user_error!("Export has no Sparkle.framework") unless Dir.exist?(File.join(app, "Contents/Frameworks/Sparkle.framework"))
+      run.call("codesign", "--verify", "--deep", "--strict", app)
+      signature = `codesign -dvv "#{app}" 2>&1`
+      UI.user_error!("Export is not signed with Developer ID") unless signature.include?("Authority=Developer ID Application")
+      exported_build = `/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "#{app}/Contents/Info.plist"`.strip
+      UI.user_error!("Export is build #{exported_build}, expected #{build}") unless exported_build == build
+
+      # A plain DMG: the app beside a link to Applications.
+      staging = File.join(out, "dmg")
+      FileUtils.mkdir_p(staging)
+      run.call("ditto", app, File.join(staging, "Chapterize.app"))
+      File.symlink("/Applications", File.join(staging, "Applications"))
+      dmg = File.join(out, "Chapterize.dmg")
+      run.call("hdiutil", "create", "-quiet", "-volname", "Chapterize", "-srcfolder", staging, "-ov", "-format", "UDZO", dmg)
+      run.call("codesign", "--sign", "Developer ID Application: Matt Birchler (ZPU7B69KH3)", "--timestamp", dmg)
+
+      # Notarize and staple, so Gatekeeper opens it without a network round trip.
+      run.call(
+        "xcrun", "notarytool", "submit", dmg, "--wait",
+        "--key", File.expand_path(ENV.fetch("ASC_KEY_PATH")),
+        "--key-id", ENV.fetch("ASC_KEY_ID"), "--issuer", ENV.fetch("ASC_ISSUER_ID")
+      )
+      run.call("xcrun", "stapler", "staple", dmg)
+      run.call("spctl", "--assess", "--type", "open", "--context", "context:primary-signature", dmg)
+
+      # Sparkle's signature over the finished DMG. The private key comes from
+      # SPARKLE_KEY_FILE (fastlane/.env) or, without it, the login keychain
+      # item "chapterize", which asks for permission on screen.
+      sign_update = File.join(derived, "SourcePackages/artifacts/sparkle/Sparkle/bin/sign_update")
+      sign_args = key_file.empty? ? ["--account", "chapterize"] : ["--ed-key-file", key_file]
+      enclosure = IO.popen([sign_update, *sign_args, dmg], &:read).strip
+      UI.user_error!("sign_update produced no signature") unless $?.success? && enclosure.include?("sparkle:edSignature=")
+
+      # Plain text notes to the small HTML Sparkle shows: paragraphs and "- " lists.
+      escape = ->(text) { text.gsub("&", "&amp;").gsub("<", "&lt;").gsub(">", "&gt;") }
+      html = notes.split(/\n{2,}/).map do |block|
+        lines = block.lines.map(&:strip).reject(&:empty?)
+        if lines.all? { |line| line.start_with?("- ") }
+          "<ul>" + lines.map { |line| "<li>#{escape.call(line[2..])}</li>" }.join + "</ul>"
+        else
+          "<p>#{escape.call(lines.join(' '))}</p>"
+        end
+      end.join("\n")
+
+      # One item: the newest version is all an installed copy needs to see.
+      File.write(File.join(out, "appcast.xml"), <<~XML)
+        <?xml version="1.0" encoding="utf-8"?>
+        <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+          <channel>
+            <title>Chapterize</title>
+            <link>https://github.com/#{repo}</link>
+            <item>
+              <title>Chapterize #{version}</title>
+              <pubDate>#{Time.now.utc.strftime('%a, %d %b %Y %H:%M:%S +0000')}</pubDate>
+              <sparkle:version>#{build}</sparkle:version>
+              <sparkle:shortVersionString>#{version}</sparkle:shortVersionString>
+              <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+              <description><![CDATA[
+        #{html}
+              ]]></description>
+              <enclosure url="https://github.com/#{repo}/releases/download/#{tag}/Chapterize.dmg" #{enclosure} type="application/octet-stream"/>
+            </item>
+          </channel>
+        </rss>
+      XML
+      run.call("xmllint", "--noout", File.join(out, "appcast.xml"))
+
+      if publishing
+        create = [
+          "gh", "release", "create", tag, dmg, File.join(out, "appcast.xml"),
+          "--repo", repo, "--target", `git rev-parse HEAD`.strip,
+          "--title", "Chapterize #{version} (#{build})", "--notes-file", notes_path
+        ]
+        create << "--draft" if options[:draft]
+        run.call(*create)
+        if options[:draft]
+          UI.success("Draft release #{tag} created. Installed copies see it once you publish the draft on GitHub.")
+        else
+          UI.success("Released #{tag}. Installed copies will offer the update within a day.")
+        end
+      else
+        UI.success("Dry run: notarized DMG and appcast are in #{out}. Nothing was published.")
+      end
+    end
+  end
+
   desc "Generate framed App Store screenshots for iPhone, iPad, and Mac"
   lane :screenshots do
     # Captures via the Debug-only demo mode (-ScreenshotDemo), then frames
@@ -349,6 +550,9 @@ platform :ios do
       submission.add_app_store_version_to_review_items(app_store_version_id: version.id)
       submission.submit_for_review
       UI.success("Submitted #{label} #{version.version_string} (#{expected}) for review")
+    end
+    unless options[:platform] == "ios"
+      UI.important("The Mac also ships outside the App Store: run `fastlane mac_direct` for this build so Sparkle users get it too.")
     end
   end
 

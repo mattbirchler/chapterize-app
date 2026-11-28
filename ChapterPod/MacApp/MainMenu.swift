@@ -52,6 +52,10 @@ enum MainMenuBuilder {
     private static func appMenu() -> NSMenu {
         let menu = NSMenu(title: "Chapterize")
         menu.addItem(item("About Chapterize", #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
+        // Only the copy downloaded from GitHub updates itself.
+        if SoftwareUpdate.isSupported {
+            menu.addItem(item("Check for Updates\u{2026}", #selector(MacAppDelegate.checkForUpdates(_:))))
+        }
         menu.addItem(.separator())
         menu.addItem(item("Settings\u{2026}", #selector(MacAppDelegate.showSettingsWindow(_:)), ","))
         menu.addItem(item("Switch to the Classic Interface\u{2026}", #selector(MacAppDelegate.switchToClassicInterface(_:))))
