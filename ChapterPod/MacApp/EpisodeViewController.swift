@@ -387,6 +387,9 @@ final class EpisodeViewController: NSViewController, NSMenuItemValidation,
         guard let chapter = editor.singleSelectedChapter else { return }
         editor.setStart(chapter.id, time)
     }
+    func transcriptMoveChapter(_ id: UUID, to time: TimeInterval) {
+        editor.setStart(id, time)
+    }
     var transcriptCanMoveSelectedChapter: Bool { editor.singleSelectedChapter != nil }
     func transcriptGenerate() { generateTranscript(nil) }
     func transcriptImport() { importTranscript(nil) }
