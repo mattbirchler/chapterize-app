@@ -132,6 +132,9 @@ struct TranscriptPane: View {
                     .equatable()
                     .contentShape(Rectangle())
                     .onTapGesture { play(from: subtitle.startTime) }
+                    .modifier(ChapterDropTarget { chapterID in
+                        editor.setStart(chapterID, subtitle.startTime)
+                    })
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 16))
                     .swipeActions(edge: .leading, allowsFullSwipe: true) {
@@ -245,6 +248,27 @@ struct TranscriptPane: View {
     }
 }
 
+/// Lets a dragged chapter header land on a transcript line, which becomes
+/// the chapter's new start. A rule across the top shows where it will go.
+private struct ChapterDropTarget: ViewModifier {
+    let onDrop: (UUID) -> Void
+    @State private var isTargeted = false
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .top) {
+                if isTargeted {
+                    Capsule().fill(Color.accentColor).frame(height: 3)
+                }
+            }
+            .dropDestination(for: String.self) { items, _ in
+                guard let id = items.first.flatMap(UUID.init(uuidString:)) else { return false }
+                onDrop(id)
+                return true
+            } isTargeted: { isTargeted = $0 }
+    }
+}
+
 /// One transcript line, with a header above it for any chapter that starts
 /// on it.
 struct TranscriptLine: View, Equatable {
@@ -273,6 +297,15 @@ struct TranscriptLine: View, Equatable {
                     Rectangle().fill(Color.secondary.opacity(0.3)).frame(height: 1)
                 }
                 .padding(.top, 10)
+                .contentShape(Rectangle())
+                // Touch and hold, then drag to another line to move the chapter.
+                .draggable(chapter.id.uuidString) {
+                    Text(chapter.title.isEmpty ? "Untitled" : chapter.title)
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(.regularMaterial, in: Capsule())
+                }
                 .accessibilityAddTraits(.isHeader)
             }
             HStack(alignment: .firstTextBaseline, spacing: 10) {

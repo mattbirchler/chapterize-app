@@ -52,6 +52,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidatio
         let app = MacApp()
         MacApp.shared = app
         app.start()
+        TextEditingKeyGuard.install()
         SoftwareUpdate.start()
         if !pendingOpenURLs.isEmpty {
             let urls = pendingOpenURLs

@@ -17,6 +17,7 @@ protocol TranscriptViewControllerDelegate: AnyObject {
     func transcriptPlay(from time: TimeInterval)
     func transcriptAddChapter(at time: TimeInterval)
     func transcriptMoveSelectedChapter(to time: TimeInterval)
+    func transcriptMoveChapter(_ id: UUID, to time: TimeInterval)
     func transcriptGenerate()
     func transcriptImport()
     func transcriptCancel()
@@ -103,6 +104,7 @@ private final class HeaderCellView: NSTableCellView {
             addSubview(view)
         }
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        toolTip = "Drag to another line to move this chapter"
         NSLayoutConstraint.activate([
             swatch.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
             swatch.widthAnchor.constraint(equalToConstant: 10),
@@ -212,6 +214,10 @@ final class TranscriptViewController: NSViewController, NSTableViewDataSource, N
         tableView.doubleAction = #selector(doubleClicked(_:))
         tableView.onReturn = { [weak self] in self?.playSelectedLine() }
         tableView.setAccessibilityLabel("Transcript")
+        // Chapter headers drag to another line to move the chapter there.
+        tableView.registerForDraggedTypes([Self.chapterDragType])
+        tableView.setDraggingSourceOperationMask(.move, forLocal: true)
+        tableView.setDraggingSourceOperationMask([], forLocal: false)
         let menu = NSMenu()
         menu.delegate = self
         tableView.menu = menu
@@ -415,6 +421,48 @@ final class TranscriptViewController: NSViewController, NSTableViewDataSource, N
         case .header: return 30
         case .line(let index): return lineHeight(index)
         }
+    }
+
+    // MARK: - Dragging chapters
+
+    private static let chapterDragType = NSPasteboard.PasteboardType("birchtree.ChapterPod.transcript-chapter")
+
+    /// Only chapter headers drag.
+    func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
+        guard rows.indices.contains(row), case .header(let chapterIndex) = rows[row],
+              chapters.indices.contains(chapterIndex) else { return nil }
+        let item = NSPasteboardItem()
+        item.setString(chapters[chapterIndex].id.uuidString, forType: Self.chapterDragType)
+        return item
+    }
+
+    /// The line a drop at `row` lands on: that line, or the next one when
+    /// the pointer is over a header or a gap.
+    private func dropLine(atOrAfter row: Int) -> (row: Int, line: Int)? {
+        guard row >= 0 else { return nil }
+        for candidate in row..<rows.count {
+            if case .line(let index) = rows[candidate] { return (candidate, index) }
+        }
+        return nil
+    }
+
+    func tableView(_ tableView: NSTableView, validateDrop info: NSDraggingInfo, proposedRow row: Int,
+                   proposedDropOperation dropOperation: NSTableView.DropOperation) -> NSDragOperation {
+        guard info.draggingSource as? NSTableView === tableView,
+              info.draggingPasteboard.availableType(from: [Self.chapterDragType]) != nil,
+              let target = dropLine(atOrAfter: row) else { return [] }
+        // Show the gap above the line the chapter will start on.
+        tableView.setDropRow(target.row, dropOperation: .above)
+        return .move
+    }
+
+    func tableView(_ tableView: NSTableView, acceptDrop info: NSDraggingInfo, row: Int,
+                   dropOperation: NSTableView.DropOperation) -> Bool {
+        guard let string = info.draggingPasteboard.string(forType: Self.chapterDragType),
+              let id = UUID(uuidString: string),
+              let target = dropLine(atOrAfter: row) else { return false }
+        delegate?.transcriptMoveChapter(id, to: subtitles[target.line].startTime)
+        return true
     }
 
     // Measured, not auto-laid-out: a three-hour transcript stays cheap and
