@@ -22,6 +22,10 @@ final class LibraryModel: ObservableObject {
     @Published var selection: LibraryItem?
     @Published var showingAudioImporter = false
     @Published var showingSettings = false
+    /// Select mode in the library: tick several episodes, remove them at once.
+    @Published var isSelectingEpisodes = false
+    @Published var episodesToRemove: Set<UUID> = []
+    @Published var confirmingBatchRemoval = false
     /// The show an import from the file picker should be filed under.
     var importTargetShow: Show?
 
@@ -51,6 +55,28 @@ final class LibraryModel: ObservableObject {
 
     func forgetEditor(id: UUID) {
         editors[id] = nil
+    }
+
+    func beginSelectingEpisodes(with id: UUID? = nil) {
+        episodesToRemove = id.map { [$0] } ?? []
+        isSelectingEpisodes = true
+    }
+
+    func endSelectingEpisodes() {
+        isSelectingEpisodes = false
+        episodesToRemove = []
+    }
+
+    /// Removes the ticked episodes for good, the same way a single removal
+    /// does. The caller has already confirmed.
+    func removeSelectedEpisodes(appState: AppState, audioPlayer: AudioPlayerService) {
+        for id in episodesToRemove {
+            if audioPlayer.source == .document(id) { audioPlayer.stop() }
+            if selection == .episode(id) { selection = nil }
+            forgetEditor(id: id)
+            appState.closeDocument(id: id)
+        }
+        endSelectingEpisodes()
     }
 
     static let audioExtensions: Set<String> = ["mp3", "m4a", "mp4", "m4b", "wav", "aif", "aiff"]

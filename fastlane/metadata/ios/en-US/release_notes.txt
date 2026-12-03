@@ -1,1 +1,4 @@
-You can drag chapters around in the transcript again! This got lost in the 3.0 rewrite (my bad), so touch and hold a chapter's heading in the transcript, then drag it to the line where it should start.
+A small one, but there's a new feature in here too.
+
+- You can now select a bunch of episodes and remove them all at once. Tap the new Select button at the top of your library (or touch and hold an episode and choose Select Episodes), tick the ones you're done with, and hit the trash. This was a user request, and a great one.
+- You can drag chapters around in the transcript again! This got lost in the 3.0 rewrite (my bad), so touch and hold a chapter's heading in the transcript, then drag it to the line where it should start.

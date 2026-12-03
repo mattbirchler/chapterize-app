@@ -639,7 +639,14 @@ final class EpisodeViewController: NSViewController, NSMenuItemValidation,
     }
 
     @objc func removeEpisodeFromLibrary(_ sender: Any?) {
-        app.confirmRemoveFromLibrary(doc)
+        // With several episodes highlighted in the sidebar, the menu item
+        // removes all of them.
+        let selected = app.selectedLibraryDocuments
+        if selected.count > 1, selected.contains(where: { $0 === doc }) {
+            app.confirmRemoveFromLibrary(selected)
+        } else {
+            app.confirmRemoveFromLibrary(doc)
+        }
     }
 
     // MARK: - Edit

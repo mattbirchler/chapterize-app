@@ -23,7 +23,7 @@ struct SidebarView: View {
     private var episodes: [DocumentState] { app.libraryDocuments }
 
     var body: some View {
-        List(selection: $model.selection) {
+        List(selection: listSelection) {
             Section("Episodes") {
                 if episodes.isEmpty {
                     Text("Open or drop an audio file to start")
@@ -33,7 +33,6 @@ struct SidebarView: View {
                 ForEach(episodes, id: \.id) { doc in
                     EpisodeRow(document: doc, syncState: syncState(for: doc))
                         .tag(SidebarItem.episode(doc.id))
-                        .contextMenu { episodeMenu(doc) }
                 }
             }
             Section("Shows") {
@@ -45,9 +44,6 @@ struct SidebarView: View {
                 ForEach(showStore.shows) { show in
                     ShowRowView(show: show)
                         .tag(SidebarItem.show(show.id))
-                        .contextMenu {
-                            Button("Delete Show\u{2026}") { dashboard.showToDelete = show }
-                        }
                 }
                 .onMove { source, destination in
                     showStore.move(fromOffsets: source, toOffset: destination)
@@ -55,6 +51,12 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
+        // The menu is for the row under the pointer, or for every selected
+        // row when that row is part of the selection.
+        .contextMenu(forSelectionType: SidebarItem.self) { items in
+            contextMenu(for: items)
+        }
+        .onDeleteCommand { deleteSelection() }
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
             loadURLs(providers) { app.importAudio(urls: $0) }
@@ -129,6 +131,53 @@ struct SidebarView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .overlay(alignment: .top) { Divider() }
+    }
+
+    /// Rows highlight as a set so several episodes can be removed at once;
+    /// the window keeps showing one of them.
+    private var listSelection: Binding<Set<SidebarItem>> {
+        Binding(
+            get: { model.selectedItems },
+            set: { items in
+                model.selectedItems = items
+                if let shown = model.selection, items.contains(shown) { return }
+                // The first highlighted row in sidebar order.
+                let order = episodes.map { SidebarItem.episode($0.id) } + showStore.shows.map { SidebarItem.show($0.id) }
+                model.selection = order.first(where: items.contains)
+            }
+        )
+    }
+
+    private func selectedEpisodes(in items: Set<SidebarItem>) -> [DocumentState] {
+        episodes.filter { items.contains(.episode($0.id)) }
+    }
+
+    @ViewBuilder
+    private func contextMenu(for items: Set<SidebarItem>) -> some View {
+        let docs = selectedEpisodes(in: items)
+        if items.count > 1 {
+            if docs.count > 1 {
+                Button("Remove \(docs.count) Episodes from Library\u{2026}") { app.confirmRemoveFromLibrary(docs) }
+            } else if let doc = docs.first {
+                Button("Remove from Library\u{2026}") { app.confirmRemoveFromLibrary(doc) }
+            }
+        } else if let doc = docs.first {
+            episodeMenu(doc)
+        } else if case .show(let id) = items.first, let show = showStore.show(id: id) {
+            Button("Delete Show\u{2026}") { dashboard.showToDelete = show }
+        }
+    }
+
+    /// The Delete key: asks before removing the highlighted episodes, or
+    /// the one highlighted show.
+    private func deleteSelection() {
+        let docs = selectedEpisodes(in: model.selectedItems)
+        if !docs.isEmpty {
+            app.confirmRemoveFromLibrary(docs)
+        } else if model.selectedItems.count == 1, case .show(let id) = model.selectedItems.first,
+                  let show = showStore.show(id: id) {
+            dashboard.showToDelete = show
+        }
     }
 
     @ViewBuilder

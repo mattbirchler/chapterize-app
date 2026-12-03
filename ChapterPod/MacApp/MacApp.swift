@@ -211,6 +211,52 @@ final class MacApp {
         }
     }
 
+    /// The episodes highlighted in the sidebar, in sidebar order.
+    var selectedLibraryDocuments: [DocumentState] {
+        let items = mainWindow.sidebar.selectedItems
+        return libraryDocuments.filter { items.contains(.episode($0.id)) }
+    }
+
+    /// Removes several episodes with one confirmation.
+    func confirmRemoveFromLibrary(_ docs: [DocumentState]) {
+        guard docs.count > 1 else {
+            if let doc = docs.first { confirmRemoveFromLibrary(doc) }
+            return
+        }
+        let window = mainWindow.window
+        let alert = NSAlert()
+        alert.messageText = "Remove \(docs.count) episodes?"
+        alert.informativeText = "They will be removed from Chapterize on all your devices, along with their chapters and transcripts. Export any MP3 first if you want to keep your changes."
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "Remove \(docs.count) Episodes")
+        alert.addButton(withTitle: "Cancel")
+        alert.buttons.first?.hasDestructiveAction = true
+        let handler: (NSApplication.ModalResponse) -> Void = { [weak self] response in
+            if response == .alertFirstButtonReturn { self?.removeFromLibrary(docs) }
+        }
+        if let window { alert.beginSheetModal(for: window, completionHandler: handler) } else { handler(alert.runModal()) }
+    }
+
+    /// Takes several episodes out of the library, then shows the nearest
+    /// one that is left (never one that is about to go too).
+    func removeFromLibrary(_ docs: [DocumentState]) {
+        let removing = Set(docs.map(\.id))
+        let all = libraryDocuments
+        if case .episode(let shown) = mainWindow.sidebar.selection, removing.contains(shown) {
+            let index = all.firstIndex { $0.id == shown } ?? 0
+            let next = all[index...].first { !removing.contains($0.id) }
+                ?? all[..<index].last { !removing.contains($0.id) }
+            mainWindow.sidebar.selectedItems = []
+            mainWindow.sidebar.selection = next.map { .episode($0.id) }
+        } else {
+            // Keep what is showing; drop the highlight on the rows going away.
+            mainWindow.sidebar.selectedItems = mainWindow.sidebar.selection.map { [$0] } ?? []
+        }
+        for doc in docs where all.contains(where: { $0 === doc }) {
+            removeFromLibrary(doc)
+        }
+    }
+
     func confirmRemoveFromLibrary(_ doc: DocumentState) {
         let window = mainWindow.window
         let alert = NSAlert()

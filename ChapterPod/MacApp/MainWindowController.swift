@@ -37,7 +37,19 @@ enum SidebarItem: Hashable {
 
 @MainActor
 final class SidebarModel: ObservableObject {
-    @Published var selection: SidebarItem?
+    /// The item shown on the right of the window.
+    @Published var selection: SidebarItem? {
+        didSet {
+            // Several rows stay highlighted only while the shown item is
+            // one of them; anything else collapses to the one row.
+            if selectedItems.count > 1, let selection, selectedItems.contains(selection) { return }
+            let single: Set<SidebarItem> = selection.map { [$0] } ?? []
+            if selectedItems != single { selectedItems = single }
+        }
+    }
+    /// Every highlighted row. More than one when the user Command- or
+    /// Shift-clicks, to remove several episodes at once.
+    @Published var selectedItems: Set<SidebarItem> = []
 }
 
 /// Bare keys (Space, M, J, K, L) belong to playback and chapters unless the

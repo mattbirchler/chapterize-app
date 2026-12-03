@@ -16,11 +16,86 @@ struct LibraryView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var showStore: ShowStore
     @EnvironmentObject private var syncService: CloudSyncService
+    @EnvironmentObject private var audioPlayer: AudioPlayerService
     @State private var isDropTargeted = false
 
     var body: some View {
+        Group {
+            if model.isSelectingEpisodes {
+                selectingList
+            } else {
+                libraryList
+            }
+        }
+        .alert(removalTitle, isPresented: $model.confirmingBatchRemoval) {
+            Button(removalTitle.replacingOccurrences(of: "?", with: ""), role: .destructive) {
+                model.removeSelectedEpisodes(appState: appState, audioPlayer: audioPlayer)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(model.episodesToRemove.count == 1
+                 ? "It will be removed from Chapterize on all your devices, along with its chapters and transcript. Export the MP3 first if you want to keep your changes."
+                 : "They will be removed from Chapterize on all your devices, along with their chapters and transcripts. Export any MP3 first if you want to keep your changes.")
+        }
+    }
+
+    private var removalTitle: String {
+        let count = model.episodesToRemove.count
+        return count == 1 ? "Remove 1 Episode?" : "Remove \(count) Episodes?"
+    }
+
+    /// Select mode: episodes only, each with a tick, and Remove along the
+    /// bottom. A separate list so the normal one keeps its single selection,
+    /// which is what drives navigation.
+    private var selectingList: some View {
         let episodes = model.episodes(in: appState)
-        List(selection: $model.selection) {
+        return List(selection: $model.episodesToRemove) {
+            Section("Episodes") {
+                ForEach(episodes, id: \.id) { doc in
+                    LibraryEpisodeRow(document: doc, syncState: syncState(for: doc))
+                        .tag(doc.id)
+                }
+            }
+        }
+        .environment(\.editMode, .constant(.active))
+        .navigationTitle(model.episodesToRemove.isEmpty ? "Select Episodes" : "\(model.episodesToRemove.count) Selected")
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                let allSelected = model.episodesToRemove.count == episodes.count
+                Button {
+                    model.episodesToRemove = allSelected ? [] : Set(episodes.map(\.id))
+                } label: {
+                    Label(allSelected ? "Deselect All" : "Select All", systemImage: allSelected ? "circle" : "checkmark.circle")
+                        .labelStyle(.titleOnly)
+                }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button {
+                    model.endSelectingEpisodes()
+                } label: {
+                    Label("Done", systemImage: "checkmark")
+                }
+            }
+            ToolbarItem(placement: .bottomBar) {
+                Button(role: .destructive) {
+                    model.confirmingBatchRemoval = true
+                } label: {
+                    Label("Remove", systemImage: "trash")
+                        .labelStyle(.titleAndIcon)
+                }
+                .disabled(model.episodesToRemove.isEmpty)
+            }
+        }
+        .onChange(of: episodes.map(\.id)) { _, ids in
+            // An episode removed on another device while it was ticked.
+            model.episodesToRemove.formIntersection(ids)
+            if ids.isEmpty { model.endSelectingEpisodes() }
+        }
+    }
+
+    private var libraryList: some View {
+        let episodes = model.episodes(in: appState)
+        return List(selection: $model.selection) {
             Section("Episodes") {
                 if episodes.isEmpty {
                     Button {
@@ -41,6 +116,11 @@ struct LibraryView: View {
                             if syncState(for: doc) == .failed {
                                 Button("Retry iCloud Upload", systemImage: "arrow.clockwise.icloud") {
                                     syncService.retryFailedUploads(episodeID: doc.id, chapterIDs: doc.episode?.chapters.map(\.id) ?? [])
+                                }
+                            }
+                            if episodes.count > 1 {
+                                Button("Select Episodes", systemImage: "checkmark.circle") {
+                                    model.beginSelectingEpisodes(with: doc.id)
                                 }
                             }
                             Button("Remove from Chapterize\u{2026}", systemImage: "trash", role: .destructive) {
@@ -97,6 +177,15 @@ struct LibraryView: View {
                     Label("Settings", systemImage: "gearshape")
                 }
                 .keyboardShortcut(",", modifiers: .command)
+            }
+            if episodes.count > 1 {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        model.beginSelectingEpisodes()
+                    } label: {
+                        Label("Select Episodes", systemImage: "checkmark.circle")
+                    }
+                }
             }
             ToolbarItem(placement: .primaryAction) {
                 Menu {

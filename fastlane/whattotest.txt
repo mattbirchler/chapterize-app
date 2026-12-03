@@ -1,6 +1,11 @@
-3.0.1 is a small one with 2 fixes.
+3.0.1 is a small one: 2 fixes and a new feature.
 
+New in build 81: you can select a bunch of episodes and remove them all at once.
+- Mac: Command-click or Shift-click episodes in the sidebar, then right-click and choose Remove, or just press Delete.
+- iPhone and iPad: tap the new Select button at the top of the library (or touch and hold an episode and choose Select Episodes), tick the ones you're done with, and hit the trash.
+
+Also in 3.0.1:
 - Mac: Option-Left and Option-Right were nudging the chapter (and moving the playhead) when you were just trying to move through a chapter title one word at a time. Arrow keys now stay with whatever you're typing, in any text field in the app. The nudge shortcuts still work when you're not typing.
 - Mac, iPhone and iPad: you can drag chapters around in the transcript again. This got lost in the 3.0 rewrite (my bad). On the Mac, drag a chapter's heading in the transcript to the line where it should start. On iPhone and iPad, touch and hold the heading first.
 
-Please try both, and let me know if anything else about editing text or the transcript feels off.
+Please try all three, and let me know if anything about selecting or removing episodes feels off.

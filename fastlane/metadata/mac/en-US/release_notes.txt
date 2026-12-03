@@ -1,4 +1,5 @@
-A couple fixes in this one, and one of them was driving me nuts.
+A couple fixes in this one (one of them was driving me nuts), plus a new feature.
 
+- You can now remove a bunch of episodes at once. Command-click or Shift-click episodes in the sidebar, then right-click and choose Remove, or just press Delete. This was a user request, and a great one.
 - Option-Left and Option-Right were nudging the chapter (and moving the playhead) when I was just trying to move through a chapter title one word at a time. Arrow keys now stay with whatever you're typing, in any text field in the app. The nudge shortcuts still work when you're not typing.
 - You can drag chapters around in the transcript again. This got lost in the 3.0 rewrite (my bad), so grab a chapter's heading in the transcript and drop it on the line where it should start.
