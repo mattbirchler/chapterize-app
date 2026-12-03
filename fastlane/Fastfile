@@ -531,6 +531,32 @@ platform :ios do
     UI.success("Attached build #{marketing_version} (#{build_number}) to #{label} App Store version #{version.version_string}. Not submitted for review.")
   end
 
+  desc "Pull the App Store version back out of review on both platforms (or platform:ios / platform:osx), leaving it editable"
+  lane :cancel_review do |options|
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: ENV.fetch("ASC_KEY_PATH")
+    )
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(**api_key)
+    app = Spaceship::ConnectAPI::App.find("birchtree.ChapterPod")
+
+    platforms = {
+      "ios" => [["iOS", Spaceship::ConnectAPI::Platform::IOS]],
+      "osx" => [["macOS", Spaceship::ConnectAPI::Platform::MAC_OS]]
+    }.fetch(options[:platform]) { [["iOS", Spaceship::ConnectAPI::Platform::IOS], ["macOS", Spaceship::ConnectAPI::Platform::MAC_OS]] }
+
+    platforms.each do |label, platform|
+      submission = app.get_in_progress_review_submission(platform: platform)
+      if submission.nil?
+        UI.important("#{label} has no review submission in progress")
+        next
+      end
+      submission.cancel_submission
+      UI.success("Pulled #{label} out of review (was #{submission.state})")
+    end
+  end
+
   desc "Submit the editable App Store version for review on both platforms (or platform:ios / platform:osx). Requires build_number: and refuses if a different build is attached."
   lane :submit_review do |options|
     expected = options[:build_number]&.to_s
