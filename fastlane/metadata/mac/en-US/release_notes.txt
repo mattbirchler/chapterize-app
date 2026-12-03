@@ -1,17 +1,4 @@
-Chapterize 3.0 is a new app on the Mac, rebuilt as a native Mac interface.
+Two fixes for editing on the Mac.
 
-Chapterize is now free: every feature, no limits, no purchase. Thank you to everyone who bought the unlock and kept the app going.
-
-- One window: episodes and Shows in the sidebar, with chapters, transcript, and the selected chapter's details side by side.
-- A waveform timeline along the bottom with every chapter on it. Drag a marker to move its chapter.
-- Click a chapter's time, title, or link and start typing. Tab moves between fields.
-- Undo for every edit, including AI chapters and text imports.
-- Select several chapters to nudge, copy, paste, or delete them together.
-- J, K, and L shuttle through audio, and M or Command-M adds a chapter at the playhead. Add Chapter (Command-Return) takes a time and a title in one step.
-- Every feature is in the menu bar.
-- Export shows a review of everything going into the file before you save, and a failed export can no longer leave a damaged file behind.
-- Playback uses about a tenth of the processor it used to.
-
-A few things moved. Double-click a transcript line to play from it. Command-W now closes the window, and removing an episode is in the File menu. Control-Tab still moves between episodes. Transcript clip export is on iPhone and iPad in this version.
-
-Your library, iCloud sync, and exported files work exactly as before. If you would rather have the previous interface, it is still there: choose Switch to the Classic Interface from the Chapterize menu.
+- Arrow keys now stay with the text you are typing. Option-Left and Option-Right move one word at a time in a chapter title, link, or any other field, where before they nudged the chapter and moved the playhead. The nudge shortcuts still work whenever you are not typing.
+- You can move chapters from the transcript again. Drag a chapter's heading in the transcript to the line where the chapter should start.

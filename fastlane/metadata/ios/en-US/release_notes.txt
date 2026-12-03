@@ -1,15 +1,1 @@
-Chapterize 3.0 is a new app on iPhone and iPad, rebuilt around how editing an episode actually goes.
-
-Chapterize is now free: every feature, no limits, no purchase. Thank you to everyone who bought the unlock and kept the app going.
-
-- One list for everything: your episodes at the top, your Shows below.
-- Chapter rows show the time, title, link, and image at a glance. Tap a row to edit it.
-- A mini player stays at the bottom of the episode. Tap Chapter to add one where you are, or tap the player to open the full player and drag a chapter's marker along the timeline.
-- Undo for every edit, including AI chapters and text imports.
-- Export now shows a review of everything going into the file before you save.
-- Open audio in Chapterize straight from the Files app or a share sheet.
-- iPad: chapters and transcript side by side, an inspector for the selected chapter, and keyboard shortcuts.
-- Playback uses about a tenth of the processor it used to, so it is much easier on the battery.
-- Playback now pauses properly for calls and when headphones are unplugged, and opening Chapterize no longer stops audio playing in another app.
-
-Your library, iCloud sync, and exported files work exactly as before.
+You can move chapters from the transcript again. Touch and hold a chapter's heading in the transcript, then drag it to the line where the chapter should start.
