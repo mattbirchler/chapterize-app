@@ -432,6 +432,21 @@ platform :ios do
         .map(&:name)
       UI.user_error!("No tester groups to release to") if groups.empty?
       UI.message("Releasing build #{build_number} to: #{groups.join(', ')}")
+
+      # Only one build per version can be in beta review. An older build
+      # still waiting there blocks this one ("Another build is in review"),
+      # and the API has no way to withdraw a beta review, so the older
+      # build is expired, which takes it out of review.
+      version = lane_context[SharedValues::LATEST_TESTFLIGHT_VERSION]
+      Spaceship::ConnectAPI::Build.all(
+        app_id: app.id, version: version, includes: "betaAppReviewSubmission,preReleaseVersion"
+      ).each do |build|
+        submission = build.beta_app_review_submission
+        next if submission.nil? || build.version.to_s == build_number
+        next unless submission.beta_review_state == "WAITING_FOR_REVIEW"
+        build.expire!
+        UI.important("Expired build #{build.version} (#{build.platform}) to take it out of beta review")
+      end
     end
 
     platforms = { "mac" => %w[osx], "ios" => %w[ios] }.fetch(options[:platform], %w[ios osx])
