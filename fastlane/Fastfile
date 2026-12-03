@@ -403,7 +403,7 @@ platform :ios do
     )
   end
 
-  desc "Set the TestFlight 'What to Test' notes on the latest build (iOS + macOS, or platform:mac / platform:ios) from fastlane/whattotest.txt"
+  desc "Set the TestFlight 'What to Test' notes on the latest build (iOS + macOS, or platform:mac / platform:ios) from fastlane/whattotest.txt; external:true also releases it to every tester group"
   lane :test_notes do |options|
     api_key = app_store_connect_api_key(
       key_id: ENV.fetch("ASC_KEY_ID"),
@@ -418,6 +418,37 @@ platform :ios do
       latest_testflight_build_number(api_key: api_key, platform: "osx", initial_build_number: 0)
     ].max.to_s
 
+    # external:true also releases the build to every tester group (sending
+    # it through beta review if it needs it) and notifies the testers.
+    # Groups that already get every build are skipped: adding a build to
+    # one of those is an error.
+    external = options[:external] == true || options[:external].to_s == "true"
+    groups = []
+    if external
+      Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(**api_key)
+      app = Spaceship::ConnectAPI::App.find("birchtree.ChapterPod")
+      groups = app.get_beta_groups
+        .reject { |g| g.respond_to?(:has_access_to_all_builds) && g.has_access_to_all_builds }
+        .map(&:name)
+      UI.user_error!("No tester groups to release to") if groups.empty?
+      UI.message("Releasing build #{build_number} to: #{groups.join(', ')}")
+
+      # Only one build per version can be in beta review. An older build
+      # still waiting there blocks this one ("Another build is in review"),
+      # and the API has no way to withdraw a beta review, so the older
+      # build is expired, which takes it out of review.
+      version = lane_context[SharedValues::LATEST_TESTFLIGHT_VERSION]
+      Spaceship::ConnectAPI::Build.all(
+        app_id: app.id, version: version, includes: "betaAppReviewSubmission,preReleaseVersion"
+      ).each do |build|
+        submission = build.beta_app_review_submission
+        next if submission.nil? || build.version.to_s == build_number
+        next unless submission.beta_review_state == "WAITING_FOR_REVIEW"
+        build.expire!
+        UI.important("Expired build #{build.version} (#{build.platform}) to take it out of beta review")
+      end
+    end
+
     platforms = { "mac" => %w[osx], "ios" => %w[ios] }.fetch(options[:platform], %w[ios osx])
     platforms.each do |platform|
       upload_to_testflight(
@@ -426,7 +457,9 @@ platform :ios do
         build_number: build_number,
         distribute_only: true,
         changelog: notes,
-        notify_external_testers: false
+        distribute_external: external,
+        groups: external ? groups : nil,
+        notify_external_testers: external
       )
     end
   end
@@ -511,6 +544,32 @@ platform :ios do
 
     version.select_build(build_id: build.id)
     UI.success("Attached build #{marketing_version} (#{build_number}) to #{label} App Store version #{version.version_string}. Not submitted for review.")
+  end
+
+  desc "Pull the App Store version back out of review on both platforms (or platform:ios / platform:osx), leaving it editable"
+  lane :cancel_review do |options|
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: ENV.fetch("ASC_KEY_PATH")
+    )
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(**api_key)
+    app = Spaceship::ConnectAPI::App.find("birchtree.ChapterPod")
+
+    platforms = {
+      "ios" => [["iOS", Spaceship::ConnectAPI::Platform::IOS]],
+      "osx" => [["macOS", Spaceship::ConnectAPI::Platform::MAC_OS]]
+    }.fetch(options[:platform]) { [["iOS", Spaceship::ConnectAPI::Platform::IOS], ["macOS", Spaceship::ConnectAPI::Platform::MAC_OS]] }
+
+    platforms.each do |label, platform|
+      submission = app.get_in_progress_review_submission(platform: platform)
+      if submission.nil?
+        UI.important("#{label} has no review submission in progress")
+        next
+      end
+      submission.cancel_submission
+      UI.success("Pulled #{label} out of review (was #{submission.state})")
+    end
   end
 
   desc "Submit the editable App Store version for review on both platforms (or platform:ios / platform:osx). Requires build_number: and refuses if a different build is attached."
