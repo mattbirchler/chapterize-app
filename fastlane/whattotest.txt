@@ -1,29 +1,6 @@
-Chapterize 3.0 has a new interface on every device, and it is much lighter on the battery: playing an episode now uses about a tenth of the processor it used to. Your library, iCloud sync and exported files work exactly as before.
+3.0.1 is a small one with 2 fixes.
 
-New in this build: Chapterize is free. The unlock, the 5 export and 5 transcript limits, and Restore Purchases are gone on every device. Please check that nothing anywhere still mentions buying or unlocking the app.
+- Mac: Option-Left and Option-Right were nudging the chapter (and moving the playhead) when you were just trying to move through a chapter title one word at a time. Arrow keys now stay with whatever you're typing, in any text field in the app. The nudge shortcuts still work when you're not typing.
+- Mac, iPhone and iPad: you can drag chapters around in the transcript again. This got lost in the 3.0 rewrite (my bad). On the Mac, drag a chapter's heading in the transcript to the line where it should start. On iPhone and iPad, touch and hold the heading first.
 
-This build is about reliability. Fixed in builds 76 and 77:
-- Undo could remove chapters that had synced in from another device. It now only reverts the edit you made.
-- AI chapters always leave an undo step, even if you were on another episode when they finished.
-- iPad: a title or show name typed in the inspector is saved when you move on.
-- Mac: text you are still typing is saved before an export, a new chapter, switching episodes or quitting.
-- Mac: a failed export can no longer leave a damaged file where a good one was.
-- Removing an episode while it was on screen left its editor behind. It now closes.
-- iPhone and iPad: playback pauses for calls and when headphones are unplugged, and opening Chapterize no longer stops audio from another app.
-
-New in build 79 (Mac): the chapterize command line tool can now set an episode's title and chapters (chapterize ep.mp3 --title "..." --chapters chapters.txt), and with --wait it reports what the app imported. Update with brew upgrade chapterize.
-
-New on the Mac in builds 76 to 78:
-- Command-M adds a chapter at the playhead again. Minimize is Control-Command-M.
-- Add Chapter (Command-Return) asks for a time and a title in one step.
-- Importing audio asks which show it belongs to, as before.
-- Control-Tab and Control-Shift-Tab move between episodes.
-- A rebuilt Settings window.
-- Drag shows in the sidebar to reorder them.
-- Quitting warns you if a transcript, export or other job is still running.
-
-On iPhone and iPad:
-- iPad: tapping a chapter opens its editor when the inspector is closed.
-- Shows check for new episodes on their own again.
-
-Please try editing a real episode from start to finish: import, transcript, chapters (by hand and with AI), links and images, then export and check the file in your podcast app. On the Mac, please also try Enhance Audio: it now runs on a smaller audio engine.
+Please try both, and let me know if anything else about editing text or the transcript feels off.

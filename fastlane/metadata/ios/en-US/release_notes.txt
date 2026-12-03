@@ -1,1 +1,1 @@
-You can move chapters from the transcript again. Touch and hold a chapter's heading in the transcript, then drag it to the line where the chapter should start.
+You can drag chapters around in the transcript again! This got lost in the 3.0 rewrite (my bad), so touch and hold a chapter's heading in the transcript, then drag it to the line where it should start.

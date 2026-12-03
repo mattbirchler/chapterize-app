@@ -1,4 +1,4 @@
-Two fixes for editing on the Mac.
+A couple fixes in this one, and one of them was driving me nuts.
 
-- Arrow keys now stay with the text you are typing. Option-Left and Option-Right move one word at a time in a chapter title, link, or any other field, where before they nudged the chapter and moved the playhead. The nudge shortcuts still work whenever you are not typing.
-- You can move chapters from the transcript again. Drag a chapter's heading in the transcript to the line where the chapter should start.
+- Option-Left and Option-Right were nudging the chapter (and moving the playhead) when I was just trying to move through a chapter title one word at a time. Arrow keys now stay with whatever you're typing, in any text field in the app. The nudge shortcuts still work when you're not typing.
+- You can drag chapters around in the transcript again. This got lost in the 3.0 rewrite (my bad), so grab a chapter's heading in the transcript and drop it on the line where it should start.
