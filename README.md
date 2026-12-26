@@ -202,7 +202,7 @@ If you want the deep dive, read [`CLAUDE.md`](CLAUDE.md). It was written for cod
 Chapterize is released under the [MIT License](LICENSE). That said, a few things in here aren't covered by it:
 
 - `scripts/build_ffmpeg.sh` builds FFmpeg from source under the LGPL v2.1. The script records the exact version and configure flags, and it fails if the result would be a GPL or non-free build. The binaries aren't checked in.
-- SwiftLAME and the LAME encoder it wraps come in through Swift Package Manager under their own licenses.
+- MP3 encoding uses [FLAME](https://github.com/marcoarment/flame), a version of the LAME encoder tuned for podcasts, under the GNU Library General Public License. Its source is vendored in `FlameEncoder/`.
 - `AudioLevelerCore/Sources/AudioLevelerCore/Resources/bd.rnnn` is a pretrained RNNoise model with its own license.
 - The demo content in `ChapterPod/ScreenshotDemo/` (episode audio, artwork, chapter art and show data) comes from my podcasts *Comfort Zone* and *A Better Computer*, and it belongs to those shows. It's only here so the app's screenshot mode works, so please don't reuse it.
 - The Chapterize name and icon belong to the App Store app. If you ship your own build, please give it its own name and icon.
