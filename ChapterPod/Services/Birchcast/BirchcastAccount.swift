@@ -22,7 +22,26 @@ import UIKit
 @MainActor
 final class BirchcastAccount: ObservableObject {
 
-    static let shared = BirchcastAccount()
+    static let shared: BirchcastAccount = {
+        #if DEBUG
+        // For trying the feature against a development server without
+        // touching the real settings or Keychain: name the server and a
+        // token in the environment and the account lives in memory only.
+        let env = ProcessInfo.processInfo.environment
+        if let text = env["BIRCHCAST_DEBUG_URL"], let server = BirchcastClient.normalizedServer(text),
+           let defaults = UserDefaults(suiteName: "birchcast-debug-\(UUID().uuidString)") {
+            let tokens = MemoryBirchcastTokenStore()
+            if let token = env["BIRCHCAST_DEBUG_TOKEN"] {
+                tokens.setToken(token, for: server)
+                defaults.set("Debug Account", forKey: Key.name)
+                defaults.set("debug@example.com", forKey: Key.email)
+            }
+            defaults.set(server.absoluteString, forKey: Key.server)
+            return BirchcastAccount(defaults: defaults, tokens: tokens)
+        }
+        #endif
+        return BirchcastAccount()
+    }()
 
     struct Connection: Equatable {
         var server: URL

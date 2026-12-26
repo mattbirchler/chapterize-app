@@ -113,6 +113,11 @@ final class MacApp {
             let episode = self.mainWindow.currentEpisode
             switch screen {
             case "settings": self.showSettings()
+            case "birchcastsettings":
+                self.showSettings()
+                (self.settingsWindow?.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = 2
+            case "birchcast": episode?.sendToBirchcast(nil)
+            case "birchcastsend": episode?.sendToBirchcastWithoutReview()
             case "addchapter": episode?.addChapterWithPrompt(nil)
             case "export": episode?.exportMP3(nil)
             case "import": episode?.importChaptersFromText(nil)

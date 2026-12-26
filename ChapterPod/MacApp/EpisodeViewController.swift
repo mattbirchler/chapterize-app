@@ -713,6 +713,11 @@ final class EpisodeViewController: NSViewController, NSMenuItemValidation,
         }
     }
 
+    #if DEBUG
+    /// Demo mode's way to run a send from a script.
+    func sendToBirchcastWithoutReview() { startBirchcastSend() }
+    #endif
+
     private func chooseBirchcastShow(from shows: [BirchcastShow], linkedShow: Show?) {
         var hostRef: NSViewController?
         let picker = BirchcastShowPicker(shows: shows, linkedShowTitle: linkedShow?.title) { [weak self] show in
