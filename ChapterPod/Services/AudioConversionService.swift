@@ -7,7 +7,7 @@
 
 import Foundation
 import AVFoundation
-import SwiftLAME
+import FlameEncoder
 
 enum AudioConversionError: LocalizedError {
     case unsupportedFormat(String)
@@ -63,7 +63,7 @@ enum AudioFormat {
         }
     }
 
-    /// Whether this format can be directly encoded by SwiftLAME (WAV/AIFF only)
+    /// Whether this format can be handed straight to the MP3 encoder (WAV/AIFF only)
     var isLAMECompatible: Bool {
         switch self {
         case .wav, .aiff:
@@ -172,7 +172,7 @@ class AudioConversionService {
 
         print("🔄 [AudioConversion] Converting \(sourceURL.pathExtension.uppercased()) to MP3 at \(quality.bitrate) kbps...")
 
-        // For formats that SwiftLAME can handle directly (WAV, AIFF)
+        // For formats the encoder reads directly (WAV, AIFF)
         if format.isLAMECompatible {
             try await encodeToMP3(from: sourceURL, to: destinationURL, quality: quality, progress: progress)
             return
@@ -193,7 +193,7 @@ class AudioConversionService {
             progress?(p * 0.5)
         }
 
-        // Step 2: Encode WAV to MP3 using SwiftLAME (50% - 100%)
+        // Step 2: Encode WAV to MP3 (50% - 100%)
         print("🔄 [AudioConversion] Step 2/2: Encoding to MP3...")
         try await encodeToMP3(from: tempWavURL, to: destinationURL, quality: quality) { p in
             progress?(0.5 + p * 0.5)
@@ -303,7 +303,9 @@ class AudioConversionService {
         }
     }
 
-    /// Encode WAV/AIFF to MP3 using SwiftLAME
+    /// Encode WAV/AIFF to MP3 with FLAME (the `FlameEncoder` package).
+    /// Cancelling the calling task stops the encode and throws
+    /// `CancellationError`.
     static func encodeToMP3(
         from sourceURL: URL,
         to destinationURL: URL,
@@ -323,21 +325,12 @@ class AudioConversionService {
             observation.invalidate()
         }
 
-        // Use user-selected quality setting for encoding
-        let configuration = LameConfiguration(
-            sampleRate: .default,
-            bitrateMode: .constant(Int32(quality.bitrate)),
-            quality: .standard
-        )
-
-        let encoder = try SwiftLameEncoder(
-            sourceUrl: sourceURL,
-            configuration: configuration,
-            destinationUrl: destinationURL,
+        try await FlameEncoder.encode(
+            source: sourceURL,
+            destination: destinationURL,
+            bitrate: quality.bitrate,
             progress: progressTracker
         )
-
-        try await encoder.encode(priority: TaskPriority.userInitiated)
         progress?(1.0)
     }
 }

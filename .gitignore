@@ -22,3 +22,4 @@ Vendor/ffmpeg/ffprobe
 
 # logs
 *.log
+FlameEncoder/.build/

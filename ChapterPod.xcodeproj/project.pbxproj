@@ -9,10 +9,10 @@
 /* Begin PBXBuildFile section */
 		C9903CCC2F0811E800AA9E5C /* ChapterPodIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = C9903CCB2F0811E700AA9E5C /* ChapterPodIcon.icon */; };
 		C9B0AEE0302386F7003C398E /* AudioLevelerCore in Frameworks */ = {isa = PBXBuildFile; productRef = CAFE0000000000000000B002 /* AudioLevelerCore */; };
-		C9FDBC8C2F109090009C7D14 /* SwiftLAME in Frameworks */ = {isa = PBXBuildFile; productRef = C9FDBC8B2F109090009C7D14 /* SwiftLAME */; };
+		C9FDBC8C2F109090009C7D14 /* FlameEncoder in Frameworks */ = {isa = PBXBuildFile; productRef = C9FDBC8B2F109090009C7D14 /* FlameEncoder */; };
 		D1EC00000000000000000001 /* ChapterPodIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = C9903CCB2F0811E700AA9E5C /* ChapterPodIcon.icon */; };
 		D1EC00000000000000000002 /* AudioLevelerCore in Frameworks */ = {isa = PBXBuildFile; productRef = D1EC00000000000000000013 /* AudioLevelerCore */; };
-		D1EC00000000000000000003 /* SwiftLAME in Frameworks */ = {isa = PBXBuildFile; productRef = D1EC00000000000000000012 /* SwiftLAME */; };
+		D1EC00000000000000000003 /* FlameEncoder in Frameworks */ = {isa = PBXBuildFile; productRef = D1EC00000000000000000012 /* FlameEncoder */; };
 		D1EC00000000000000000004 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = D1EC00000000000000000011 /* Sparkle */; };
 /* End PBXBuildFile section */
 
@@ -86,7 +86,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C9B0AEE0302386F7003C398E /* AudioLevelerCore in Frameworks */,
-				C9FDBC8C2F109090009C7D14 /* SwiftLAME in Frameworks */,
+				C9FDBC8C2F109090009C7D14 /* FlameEncoder in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -109,7 +109,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D1EC00000000000000000002 /* AudioLevelerCore in Frameworks */,
-				D1EC00000000000000000003 /* SwiftLAME in Frameworks */,
+				D1EC00000000000000000003 /* FlameEncoder in Frameworks */,
 				D1EC00000000000000000004 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -168,7 +168,7 @@
 			);
 			name = ChapterPod;
 			packageProductDependencies = (
-				C9FDBC8B2F109090009C7D14 /* SwiftLAME */,
+				C9FDBC8B2F109090009C7D14 /* FlameEncoder */,
 				CAFE0000000000000000B002 /* AudioLevelerCore */,
 			);
 			productName = ChapterPod;
@@ -240,7 +240,7 @@
 			);
 			name = ChapterizeDirect;
 			packageProductDependencies = (
-				D1EC00000000000000000012 /* SwiftLAME */,
+				D1EC00000000000000000012 /* FlameEncoder */,
 				D1EC00000000000000000013 /* AudioLevelerCore */,
 				D1EC00000000000000000011 /* Sparkle */,
 			);
@@ -284,7 +284,7 @@
 			mainGroup = C9903C6A2F0743DB00AA9E5C;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				C9FDBC8A2F109090009C7D14 /* XCRemoteSwiftPackageReference "swiftlame" */,
+				C9FDBC8A2F109090009C7D14 /* XCLocalSwiftPackageReference "FlameEncoder" */,
 				D1EC00000000000000000010 /* XCRemoteSwiftPackageReference "Sparkle" */,
 				CAFE0000000000000000B001 /* XCLocalSwiftPackageReference "AudioLevelerCore" */,
 			);
@@ -953,17 +953,13 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = AudioLevelerCore;
 		};
+		C9FDBC8A2F109090009C7D14 /* XCLocalSwiftPackageReference "FlameEncoder" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = FlameEncoder;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		C9FDBC8A2F109090009C7D14 /* XCRemoteSwiftPackageReference "swiftlame" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/hidden-spectrum/swiftlame";
-			requirement = {
-				kind = revision;
-				revision = 45d1b021c2bd2bbd38b9669934c0584cda0d1b6b;
-			};
-		};
 		D1EC00000000000000000010 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/sparkle-project/Sparkle";
@@ -975,10 +971,9 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		C9FDBC8B2F109090009C7D14 /* SwiftLAME */ = {
+		C9FDBC8B2F109090009C7D14 /* FlameEncoder */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = C9FDBC8A2F109090009C7D14 /* XCRemoteSwiftPackageReference "swiftlame" */;
-			productName = SwiftLAME;
+			productName = FlameEncoder;
 		};
 		CAFE0000000000000000B002 /* AudioLevelerCore */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -989,10 +984,9 @@
 			package = D1EC00000000000000000010 /* XCRemoteSwiftPackageReference "Sparkle" */;
 			productName = Sparkle;
 		};
-		D1EC00000000000000000012 /* SwiftLAME */ = {
+		D1EC00000000000000000012 /* FlameEncoder */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = C9FDBC8A2F109090009C7D14 /* XCRemoteSwiftPackageReference "swiftlame" */;
-			productName = SwiftLAME;
+			productName = FlameEncoder;
 		};
 		D1EC00000000000000000013 /* AudioLevelerCore */ = {
 			isa = XCSwiftPackageProductDependency;

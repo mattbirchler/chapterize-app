@@ -234,11 +234,13 @@ private struct AboutSettingsTab: View {
             Section {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Acknowledgements")
-                    Text("Enhance Audio uses FFmpeg 8.1.3 (ffmpeg.org), which is licensed under the GNU Lesser General Public License, version 2.1. MP3 encoding uses LAME (lame.sourceforge.io), also under the LGPL.\(SoftwareUpdate.isSupported ? " Updates are delivered by Sparkle (sparkle-project.org), under the MIT license." : "")")
+                    Text("Enhance Audio uses FFmpeg 8.1.3 (ffmpeg.org), which is licensed under the GNU Lesser General Public License, version 2.1. MP3 encoding uses FLAME (github.com/marcoarment/flame), a version of the LAME encoder tuned for podcasts, also under the LGPL.\(SoftwareUpdate.isSupported ? " Updates are delivered by Sparkle (sparkle-project.org), under the MIT license." : "")")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Link("FFmpeg source code", destination: URL(string: "https://ffmpeg.org/releases/ffmpeg-8.1.3.tar.xz")!)
+                        .font(.callout)
+                    Link("FLAME source code", destination: URL(string: "https://github.com/marcoarment/flame")!)
                         .font(.callout)
                 }
                 .padding(.vertical, 2)
