@@ -163,12 +163,9 @@ class AudioConversionService {
     ) async throws {
         let format = AudioFormat(from: sourceURL)
 
-        guard format.needsConversion else {
-            // Already MP3, just copy
-            try FileManager.default.copyItem(at: sourceURL, to: destinationURL)
-            progress?(1.0)
-            return
-        }
+        // An MP3 source is decoded and encoded again like any other
+        // compressed format. Callers that only want an MP3 left alone do not
+        // call this (see `AudioFormat.needsConversion` and `ReencodePolicy`).
 
         print("🔄 [AudioConversion] Converting \(sourceURL.pathExtension.uppercased()) to MP3 at \(quality.bitrate) kbps...")
 
@@ -192,6 +189,8 @@ class AudioConversionService {
         try await convertToWAV(from: sourceURL, to: tempWavURL) { p in
             progress?(p * 0.5)
         }
+        // A cancelled read ends the WAV early instead of throwing.
+        try Task.checkCancellation()
 
         // Step 2: Encode WAV to MP3 (50% - 100%)
         print("🔄 [AudioConversion] Step 2/2: Encoding to MP3...")
@@ -218,6 +217,18 @@ class AudioConversionService {
         let duration = try await asset.load(.duration)
         let durationSeconds = duration.seconds
 
+        // Keep what the source has instead of forcing everything to 44.1 kHz
+        // stereo: a mono show stays mono (half the data to spend bits on) and
+        // 48 kHz audio is not resampled. Anything else becomes 44.1 kHz, and
+        // anything past stereo is mixed down to two channels.
+        var channelCount = 2
+        var sampleRate = 44100.0
+        if let description = try await audioTrack.load(.formatDescriptions).first,
+           let basic = description.audioStreamBasicDescription {
+            if basic.mChannelsPerFrame == 1 { channelCount = 1 }
+            if basic.mSampleRate == 48000 { sampleRate = 48000 }
+        }
+
         // Create asset reader
         let reader = try AVAssetReader(asset: asset)
 
@@ -228,8 +239,8 @@ class AudioConversionService {
             AVLinearPCMIsFloatKey: false,
             AVLinearPCMIsBigEndianKey: false,
             AVLinearPCMIsNonInterleaved: false,
-            AVSampleRateKey: 44100,
-            AVNumberOfChannelsKey: 2
+            AVSampleRateKey: sampleRate,
+            AVNumberOfChannelsKey: channelCount
         ]
 
         let readerOutput = AVAssetReaderTrackOutput(track: audioTrack, outputSettings: readerOutputSettings)
@@ -245,8 +256,8 @@ class AudioConversionService {
             AVLinearPCMIsFloatKey: false,
             AVLinearPCMIsBigEndianKey: false,
             AVLinearPCMIsNonInterleaved: false,
-            AVSampleRateKey: 44100,
-            AVNumberOfChannelsKey: 2
+            AVSampleRateKey: sampleRate,
+            AVNumberOfChannelsKey: channelCount
         ]
 
         let writerInput = AVAssetWriterInput(mediaType: .audio, outputSettings: writerInputSettings)
@@ -258,7 +269,10 @@ class AudioConversionService {
         writer.startWriting()
         writer.startSession(atSourceTime: .zero)
 
-        // Process audio samples
+        // Process audio samples. Cancelling the task cancels the reader,
+        // which makes the next copyNextSampleBuffer return nil and lets the
+        // loop below wind down; the caller checks for cancellation after.
+        try await withTaskCancellationHandler {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             let queue = DispatchQueue(label: "com.chapterpod.audioconversion")
 
@@ -275,6 +289,12 @@ class AudioConversionService {
                         }
                     } else {
                         writerInput.markAsFinished()
+
+                        if reader.status == .cancelled {
+                            writer.cancelWriting()
+                            continuation.resume(throwing: CancellationError())
+                            return
+                        }
 
                         if reader.status == .failed {
                             writer.cancelWriting()
@@ -301,6 +321,18 @@ class AudioConversionService {
                 }
             }
         }
+        } onCancel: {
+            reader.cancelReading()
+        }
+    }
+
+    /// The audio bitrate of a file in kbps, or nil when it cannot be read.
+    /// For a VBR file this is the average.
+    static func bitrate(of url: URL) async -> Int? {
+        let asset = AVURLAsset(url: url)
+        guard let track = try? await asset.loadTracks(withMediaType: .audio).first,
+              let rate = try? await track.load(.estimatedDataRate), rate > 0 else { return nil }
+        return Int((rate / 1000).rounded())
     }
 
     /// Encode WAV/AIFF to MP3 with FLAME (the `FlameEncoder` package).

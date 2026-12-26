@@ -169,6 +169,47 @@ nonisolated final class ID3Service: Sendable {
         }
     }
 
+    // MARK: - Re-encoded audio
+
+    /// Frames that describe the audio stream they were written for, and would
+    /// be wrong on a re-encoded one: its length and the encoder's settings.
+    private static let streamFrameIDs: Set<String> = ["TLEN", "TSSE"]
+
+    /// Puts the tag from `oldURL` in front of freshly encoded, untagged audio
+    /// and returns the file to use: `outputURL`, or `newAudioURL` itself when
+    /// the old file had no tag worth carrying.
+    ///
+    /// Without this, converting an MP3 would quietly drop everything in its
+    /// tag that the app does not model (artist, year, comments, private
+    /// frames), since exports pass those through from the working file. What
+    /// is left behind on purpose is whatever described the old stream: TLEN,
+    /// TSSE, and Apple's iTun* comments (iTunSMPB holds the old file's exact
+    /// sample count, and a stale one makes players misreport the duration).
+    @concurrent
+    static func carryTag(from oldURL: URL, ontoAudioAt newAudioURL: URL, to outputURL: URL) async throws -> URL {
+        let oldTag: ID3Tag?
+        do {
+            oldTag = try ID3TagReader.readTag(fromFileAt: oldURL)
+        } catch {
+            throw ID3Error.readFailed(error)
+        }
+        guard let oldTag else { return newAudioURL }
+        let frames = ID3TagWriter.passthroughFrames(from: oldTag, excluding: streamFrameIDs).filter { frame in
+            guard frame.id == "COMM", let comment = ID3TagReader.comment(fromBody: frame.body) else { return true }
+            return !comment.description.hasPrefix("iTun")
+        }
+        guard !frames.isEmpty else { return newAudioURL }
+        do {
+            // The encoder writes no tag, but skip one if it ever does.
+            let newStart = try ID3TagReader.readTag(fromFileAt: newAudioURL)?.audioStartOffset ?? 0
+            try? FileManager.default.removeItem(at: outputURL)
+            try ID3TagWriter.write(frames: frames, audioFrom: newAudioURL, audioStartOffset: newStart, to: outputURL)
+        } catch {
+            throw ID3Error.writeFailed(error)
+        }
+        return outputURL
+    }
+
     func writeEpisode(_ episode: Episode, to outputURL: URL) throws {
         guard let sourceURL = episode.sourceURL else {
             throw ID3Error.noSourceFile
