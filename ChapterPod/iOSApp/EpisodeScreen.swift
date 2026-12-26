@@ -37,6 +37,9 @@ struct EpisodeScreen: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     @StateObject private var toast = ToastCenter()
+    @StateObject private var birchcastFlow = BirchcastSendFlow()
+    @ObservedObject private var birchcast = BirchcastPublisher.shared
+    @ObservedObject private var birchcastAccount = BirchcastAccount.shared
     @State private var mode: EditorViewMode = ScreenshotDemo.initialViewMode ?? .chapters
     @State private var width: CGFloat = 0
     @State private var editing: ChapterEditTarget?
@@ -109,6 +112,7 @@ struct EpisodeScreen: View {
             .background { keyboardShortcuts }
             .modifier(lifecycle)
             .modifier(presentations)
+            .modifier(BirchcastSendPresentations(flow: birchcastFlow))
             .userActivity(EpisodeEditorView.viewingEpisodeActivityType) { activity in
                 guard let entity = EpisodeEntity(document: document) else { return }
                 activity.title = entity.title
@@ -303,7 +307,7 @@ struct EpisodeScreen: View {
 
     private var isShowingActivityChip: Bool {
         document.isAwaitingRemoteAudio || document.isConverting || (isTranscribing && !isTranscriptOnScreen)
-            || isGeneratingChapters || isWritingExport
+            || isGeneratingChapters || isWritingExport || birchcast.isSending(document.id)
     }
 
     @ViewBuilder
@@ -326,6 +330,10 @@ struct EpisodeScreen: View {
                                      onCancel: { document.cancelMagicChapters() })
             } else if isWritingExport {
                 ActivityProgressChip(systemImage: "square.and.arrow.up", label: "Preparing MP3", progress: nil)
+            } else if let job = birchcast.jobs[document.id] {
+                ActivityProgressChip(systemImage: "antenna.radiowaves.left.and.right", label: job.label,
+                                     progress: job.progress,
+                                     onCancel: { birchcast.cancel(document.id) })
             }
         }
         .padding(.vertical, 6)
@@ -574,6 +582,8 @@ struct EpisodeScreen: View {
             onPlayPause: playPause,
             onAddChapter: addAtPlayhead,
             onExportReviewed: writeExport,
+            birchcastTitle: birchcast.sendTitle(for: document),
+            onSendToBirchcast: birchcastAction,
             onMoverFinished: moverFinished,
             onMoverCancelled: moverCancelled,
             onStartTranscription: startTranscription,
@@ -687,6 +697,17 @@ struct EpisodeScreen: View {
         } else {
             showingExportReview = true
         }
+    }
+
+    /// Offered once an account is connected, and not while a send is running.
+    private var birchcastAction: (() -> Void)? {
+        guard birchcastAccount.isConnected, !birchcast.isSending(document.id) else { return nil }
+        return { sendToBirchcast() }
+    }
+
+    private func sendToBirchcast() {
+        let linkedShow = document.showID.flatMap { appState.showStore.show(id: $0) }
+        birchcastFlow.start(document, linkedShow: linkedShow)
     }
 
     /// Writes the tagged MP3 to a temporary folder, then hands it to the
@@ -832,6 +853,9 @@ private struct EpisodePresentations: ViewModifier {
     let onPlayPause: () -> Void
     let onAddChapter: () -> Void
     let onExportReviewed: () -> Void
+    let birchcastTitle: String
+    /// nil when no Birchcast account is connected, or a send is running.
+    let onSendToBirchcast: (() -> Void)?
     let onMoverFinished: (Result<URL, Error>) -> Void
     let onMoverCancelled: () -> Void
     let onStartTranscription: () -> Void
@@ -868,7 +892,13 @@ private struct EpisodePresentations: ViewModifier {
             }
             .sheet(isPresented: $showingExportReview) {
                 if let episode = document.episode {
-                    ExportReviewSheet(episode: episode) { export in
+                    ExportReviewSheet(episode: episode, birchcast: onSendToBirchcast.map { send in
+                        .init(title: birchcastTitle, isDefault: false) {
+                            showingExportReview = false
+                            // Let the sheet finish closing before anything else opens.
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45, execute: send)
+                        }
+                    }) { export in
                         showingExportReview = false
                         if export {
                             // Let the sheet finish closing before the next one opens.
