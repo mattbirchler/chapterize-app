@@ -180,6 +180,15 @@ final class EpisodeViewController: NSViewController, NSMenuItemValidation,
             .sink { [weak self] _ in self?.updateActivity() }
             .store(in: &cancellables)
 
+        // A send to Birchcast shows in the same capsule.
+        let documentID = doc.id
+        BirchcastPublisher.shared.$jobs
+            .map { $0[documentID] }
+            .removeDuplicates()
+            .throttle(for: .milliseconds(250), scheduler: DispatchQueue.main, latest: true)
+            .sink { [weak self] _ in self?.updateActivity() }
+            .store(in: &cancellables)
+
         doc.$magicChaptersState
             .removeDuplicates()
             .sink { [weak self] state in self?.magicStateChanged(state) }
@@ -415,6 +424,8 @@ final class EpisodeViewController: NSViewController, NSMenuItemValidation,
             activity?.show("Generating chapters", progress: d.magicChaptersProgress, cancellable: true)
         } else if isExporting {
             activity?.show("Exporting MP3", progress: nil, cancellable: false)
+        } else if let job = BirchcastPublisher.shared.jobs[d.id] {
+            activity?.show(job.label, progress: job.progress, cancellable: true)
         } else {
             activity?.hide()
         }
@@ -424,6 +435,7 @@ final class EpisodeViewController: NSViewController, NSMenuItemValidation,
         if doc.isReencoding { doc.cancelConversion() }
         else if doc.isEnhancing { doc.cancelEnhancement() }
         else if doc.magicChaptersState == .generating { doc.cancelMagicChapters() }
+        else if BirchcastPublisher.shared.isSending(doc.id) { BirchcastPublisher.shared.cancel(doc.id) }
     }
 
     // MARK: - Jobs: state changes
@@ -489,6 +501,12 @@ final class EpisodeViewController: NSViewController, NSMenuItemValidation,
         switch item.action {
         case #selector(exportMP3(_:)):
             return hasEpisode && audioIsReady && !doc.isEnhancing && !isExporting
+        case #selector(sendToBirchcast(_:)):
+            item.title = BirchcastPublisher.shared.sendTitle(for: doc) + "\u{2026}"
+            return BirchcastAccount.shared.isConnected && hasEpisode && audioIsReady
+                && !doc.isEnhancing && !isExporting && !BirchcastPublisher.shared.isSending(doc.id)
+        case #selector(openBirchcastDraft(_:)):
+            return BirchcastPublisher.shared.draftURL(for: doc) != nil
         case #selector(removeEpisodeFromLibrary(_:)):
             return hasEpisode
         case #selector(copyChaptersAsText(_:)):
@@ -575,7 +593,18 @@ final class EpisodeViewController: NSViewController, NSMenuItemValidation,
         DispatchQueue.main.async { [weak self] in self?.beginExport() }
     }
 
-    private func beginExport() {
+    /// The same review sheet as Export MP3, opened with Birchcast as the
+    /// default button.
+    @objc func sendToBirchcast(_ sender: Any?) {
+        commitPendingEdits()
+        DispatchQueue.main.async { [weak self] in self?.beginExport(forBirchcast: true) }
+    }
+
+    @objc func openBirchcastDraft(_ sender: Any?) {
+        if let url = BirchcastPublisher.shared.draftURL(for: doc) { NSWorkspace.shared.open(url) }
+    }
+
+    private func beginExport(forBirchcast: Bool = false) {
         guard let episode = doc.episode, let window else { return }
         if doc.isConverting { return app.showError("Please wait for audio conversion to complete.", in: window) }
         if doc.isAwaitingRemoteAudio { return app.showError("Please wait for the audio to finish downloading from iCloud.", in: window) }
@@ -585,7 +614,18 @@ final class EpisodeViewController: NSViewController, NSMenuItemValidation,
         // summary: artwork, title, show, every chapter with its image and
         // link, and any problems.
         var hostRef: NSViewController?
-        let sheet = ExportReviewSheet(episode: episode) { [weak self] export in
+        // Offered once an account is connected, and not while a send is
+        // already running for this episode.
+        var birchcast: ExportReviewSheet.BirchcastOption?
+        if BirchcastAccount.shared.isConnected, !BirchcastPublisher.shared.isSending(doc.id) {
+            birchcast = .init(title: BirchcastPublisher.shared.sendTitle(for: doc), isDefault: forBirchcast) { [weak self] in
+                hostRef?.dismiss(nil)
+                hostRef = nil
+                // Let the review sheet finish closing before anything else opens.
+                DispatchQueue.main.async { self?.startBirchcastSend() }
+            }
+        }
+        let sheet = ExportReviewSheet(episode: episode, birchcast: birchcast) { [weak self] export in
             hostRef?.dismiss(nil)
             hostRef = nil
             guard export, let self, let episode = self.doc.episode else { return }
@@ -644,6 +684,84 @@ final class EpisodeViewController: NSViewController, NSMenuItemValidation,
             self.updateSubtitle()
             self.toast.show("Exported \(url.lastPathComponent)", over: self.splitViewController.view)
         }
+    }
+
+    // MARK: - Birchcast
+
+    private var linkedShow: Show? {
+        doc.showID.flatMap { app.appState.showStore.show(id: $0) }
+    }
+
+    /// Works out which Birchcast show the draft goes to, asking only when
+    /// it cannot tell, then sends.
+    private func startBirchcastSend() {
+        let publisher = BirchcastPublisher.shared
+        guard !publisher.isSending(doc.id) else { return }
+        let linkedShow = self.linkedShow
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                switch try await publisher.destination(for: self.doc, linkedShow: linkedShow) {
+                case .show(let slug):
+                    self.runBirchcastSend(toShow: slug, linkedShow: linkedShow)
+                case .choose(let shows):
+                    self.chooseBirchcastShow(from: shows, linkedShow: linkedShow)
+                }
+            } catch {
+                self.showBirchcastFailure(error)
+            }
+        }
+    }
+
+    #if DEBUG
+    /// Demo mode's way to run a send from a script.
+    func sendToBirchcastWithoutReview() { startBirchcastSend() }
+    #endif
+
+    private func chooseBirchcastShow(from shows: [BirchcastShow], linkedShow: Show?) {
+        var hostRef: NSViewController?
+        let picker = BirchcastShowPicker(shows: shows, linkedShowTitle: linkedShow?.title) { [weak self] show in
+            hostRef?.dismiss(nil)
+            hostRef = nil
+            guard let show else { return }
+            DispatchQueue.main.async { self?.runBirchcastSend(toShow: show.slug, linkedShow: linkedShow) }
+        }
+        let host = NSHostingController(rootView: picker)
+        hostRef = host
+        presentAsSheet(host)
+    }
+
+    private func runBirchcastSend(toShow slug: String, linkedShow: Show?) {
+        BirchcastPublisher.shared.send(doc, toShow: slug, linkedShow: linkedShow) { [weak self] result in
+            guard let self else { return }
+            self.updateActivity()
+            switch result {
+            case .success(let outcome):
+                self.doc.hasUnsavedChanges = false
+                self.doc.saveSession()
+                let alert = NSAlert()
+                alert.messageText = outcome.title
+                alert.informativeText = outcome.message
+                alert.addButton(withTitle: "Open in Birchcast")
+                alert.addButton(withTitle: "Done")
+                self.presentAlert(alert) { response in
+                    if response == .alertFirstButtonReturn { NSWorkspace.shared.open(outcome.episodeURL) }
+                }
+            case .failure(let error):
+                self.showBirchcastFailure(error)
+            }
+        }
+        updateActivity()
+    }
+
+    private func showBirchcastFailure(_ error: Error) {
+        // Cancelled from the capsule: nothing to report.
+        if error is CancellationError { return }
+        let alert = NSAlert()
+        alert.messageText = "Couldn't send to Birchcast"
+        alert.informativeText = error.localizedDescription
+        alert.addButton(withTitle: "OK")
+        presentAlert(alert)
     }
 
     @objc func removeEpisodeFromLibrary(_ sender: Any?) {

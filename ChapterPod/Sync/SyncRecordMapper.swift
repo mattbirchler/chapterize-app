@@ -29,6 +29,8 @@ struct EpisodeSyncSnapshot {
     var audioRevision: Int = 0
     /// nil when the episode has no subtitles.
     var subtitlesFileURL: URL?
+    /// The Birchcast draft this episode was sent to, if it has been.
+    var birchcastEpisode: BirchcastEpisodeLink?
 }
 
 enum SyncRecordMapper {
@@ -177,6 +179,7 @@ enum SyncRecordMapper {
         record[SyncSchema.EpisodeKey.artwork] = episode.artwork.map { asset(for: $0) }
         record[SyncSchema.EpisodeKey.subtitles] = episode.subtitlesFileURL.map { stableAsset(copying: $0) }
         record[SyncSchema.EpisodeKey.audioByteCount] = episode.audioByteCount as CKRecordValue
+        record[SyncSchema.EpisodeKey.birchcastEpisode] = episode.birchcastEpisode?.encoded
         return record
     }
 
@@ -189,7 +192,8 @@ enum SyncRecordMapper {
         SyncSchema.EpisodeKey.showID, SyncSchema.EpisodeKey.originalFileName,
         SyncSchema.EpisodeKey.createdAt, SyncSchema.EpisodeKey.playbackPosition,
         SyncSchema.EpisodeKey.positionModifiedAt, SyncSchema.EpisodeKey.artwork,
-        SyncSchema.EpisodeKey.subtitles, SyncSchema.EpisodeKey.audioByteCount
+        SyncSchema.EpisodeKey.subtitles, SyncSchema.EpisodeKey.audioByteCount,
+        SyncSchema.EpisodeKey.birchcastEpisode
     ]
 
     /// Which Episode fields a save actually puts on the wire. CloudKit uploads
@@ -269,7 +273,8 @@ enum SyncRecordMapper {
             // Audio travels on its own record type, never on this one.
             audioFileURL: nil,
             audioByteCount: (record[SyncSchema.EpisodeKey.audioByteCount] as? Int64) ?? 0,
-            subtitlesFileURL: (record[SyncSchema.EpisodeKey.subtitles] as? CKAsset)?.fileURL
+            subtitlesFileURL: (record[SyncSchema.EpisodeKey.subtitles] as? CKAsset)?.fileURL,
+            birchcastEpisode: BirchcastEpisodeLink(encoded: record[SyncSchema.EpisodeKey.birchcastEpisode] as? String)
         )
     }
 

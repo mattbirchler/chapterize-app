@@ -56,5 +56,9 @@ enum SyncSchema {
         /// reports no transfer progress, so the size is the only honest
         /// number available while a download is outstanding.
         static let audioByteCount: CKRecord.FieldKey = "audioByteCount"
+        /// The Birchcast draft this episode was sent to (`BirchcastEpisodeLink`
+        /// as one JSON string), so a second send from any device updates
+        /// that draft. Absent until the episode is first sent.
+        static let birchcastEpisode: CKRecord.FieldKey = "birchcastEpisode"
     }
 }

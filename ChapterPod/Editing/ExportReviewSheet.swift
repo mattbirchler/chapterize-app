@@ -11,7 +11,19 @@ import SwiftUI
 
 struct ExportReviewSheet: View {
     let episode: Episode
+    /// Set when a Birchcast account is connected: the sheet then offers to
+    /// send the episode there as well as saving it.
+    var birchcast: BirchcastOption? = nil
     let onFinish: (_ export: Bool) -> Void
+
+    struct BirchcastOption {
+        /// "Send to Birchcast", or "Update Birchcast Draft" for an episode
+        /// that already has one.
+        var title: String
+        /// True when the sheet was opened to send, so Return sends.
+        var isDefault: Bool
+        var action: () -> Void
+    }
 
     private var untitled: [Chapter] {
         episode.chapters.filter { $0.title.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -49,21 +61,51 @@ struct ExportReviewSheet: View {
             }
             chapterList
             Divider()
-            HStack {
-                Text(summaryLine)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Button("Cancel") { onFinish(false) }
-                    .keyboardShortcut(.cancelAction)
-                Button("Export\u{2026}") { onFinish(true) }
-                    .keyboardShortcut(.defaultAction)
+            // One row when it fits. With the Birchcast button on an iPhone
+            // it does not, and the summary moves to its own line.
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    summary
+                    Spacer()
+                    buttons
+                }
+                VStack(alignment: .trailing, spacing: 10) {
+                    summary.frame(maxWidth: .infinity, alignment: .leading)
+                    HStack { buttons }
+                }
             }
             .padding(16)
         }
         #if os(macOS)
         .frame(width: 560, height: 620)
         #endif
+    }
+
+    private var summary: some View {
+        Text(summaryLine)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        Button("Cancel") { onFinish(false) }
+            .keyboardShortcut(.cancelAction)
+        if let birchcast {
+            if birchcast.isDefault {
+                Button("Export\u{2026}") { onFinish(true) }
+                Button(birchcast.title, action: birchcast.action)
+                    .keyboardShortcut(.defaultAction)
+            } else {
+                Button(birchcast.title, action: birchcast.action)
+                Button("Export\u{2026}") { onFinish(true) }
+                    .keyboardShortcut(.defaultAction)
+            }
+        } else {
+            Button("Export\u{2026}") { onFinish(true) }
+                .keyboardShortcut(.defaultAction)
+        }
     }
 
     private var summaryLine: String {

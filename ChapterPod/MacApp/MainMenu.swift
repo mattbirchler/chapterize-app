@@ -9,8 +9,12 @@
 
 #if os(macOS)
 import AppKit
+import Combine
 
 enum MainMenuBuilder {
+    private static var birchcastItems: [NSMenuItem] = []
+    private static var birchcastObserver: AnyCancellable?
+
     static func build() -> NSMenu {
         let main = NSMenu()
         main.addItem(submenu(appMenu()))
@@ -80,6 +84,16 @@ enum MainMenuBuilder {
         menu.addItem(.separator())
         menu.addItem(item("Close", #selector(NSWindow.performClose(_:)), "w"))
         menu.addItem(item("Export MP3\u{2026}", #selector(EpisodeViewController.exportMP3(_:)), "e"))
+        // Only once a Birchcast account is connected in Settings.
+        let send = item("Send to Birchcast\u{2026}", #selector(EpisodeViewController.sendToBirchcast(_:)), "e", [.command, .shift])
+        let openDraft = item("Open Draft in Birchcast", #selector(EpisodeViewController.openBirchcastDraft(_:)))
+        menu.addItem(send)
+        menu.addItem(openDraft)
+        birchcastItems = [send, openDraft]
+        birchcastObserver = BirchcastAccount.shared.$connection
+            .map { $0 == nil }
+            .removeDuplicates()
+            .sink { hidden in birchcastItems.forEach { $0.isHidden = hidden } }
         menu.addItem(.separator())
         menu.addItem(item("Remove Episode from Library\u{2026}", #selector(EpisodeViewController.removeEpisodeFromLibrary(_:))))
         return menu
