@@ -11,6 +11,7 @@ import CloudKit
 struct SettingsView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var syncService: CloudSyncService
+    @ObservedObject private var birchcast = BirchcastAccount.shared
     @AppStorage("chapterOffset") private var chapterOffset: Int = 0
     @AppStorage("mp3Quality") private var mp3QualityRawValue: Int = MP3Quality.standard.rawValue
     @AppStorage("autoTranscribeOnImport") private var autoTranscribeOnImport = false
@@ -126,6 +127,26 @@ struct SettingsView: View {
                                 .foregroundStyle(.orange)
                                 .padding(.horizontal, 4)
                         }
+                    }
+
+                    // Birchcast Section
+                    SettingsSection(header: "Publishing") {
+                        NavigationLink {
+                            BirchcastSettingsView()
+                        } label: {
+                            SettingsRow(
+                                icon: "antenna.radiowaves.left.and.right",
+                                iconColor: .blue,
+                                title: "Birchcast",
+                                subtitle: birchcast.connection.map { "Connected as \($0.email)" }
+                                    ?? "Send episodes to your Birchcast account as drafts."
+                            ) {
+                                Image(systemName: "chevron.right")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(.tertiary)
+                            }
+                        }
+                        .buttonStyle(.plain)
                     }
 
                     // About Section

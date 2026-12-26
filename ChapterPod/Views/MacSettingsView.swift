@@ -27,6 +27,10 @@ struct MacSettingsView: View {
                 SyncSettingsTab()
             }
 
+            Tab("Birchcast", systemImage: "antenna.radiowaves.left.and.right") {
+                BirchcastSettingsView()
+            }
+
             Tab("About", systemImage: "info.circle") {
                 AboutSettingsTab()
             }
@@ -72,6 +76,7 @@ enum MacSettingsWindow {
         }
         add("General", "gearshape", GeneralSettingsTab())
         add("iCloud", "icloud", SyncSettingsTab())
+        add("Birchcast", "antenna.radiowaves.left.and.right", BirchcastSettingsView())
         add("About", "info.circle", AboutSettingsTab())
 
         let window = NSWindow(contentViewController: tabs)

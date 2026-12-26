@@ -193,7 +193,7 @@ final class BirchcastPublisher: ObservableObject {
         var sentBefore: Int64 = 0
         func report(_ label: String) -> @Sendable (Int64, Int64) -> Void {
             let base = sentBefore
-            return { sent, _ in
+            return { [weak self] sent, _ in
                 Task { @MainActor [weak self] in
                     guard let self, self.jobs[id] != nil else { return }
                     self.jobs[id] = Job(label: label, progress: Double(base + sent) / Double(total))
