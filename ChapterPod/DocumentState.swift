@@ -199,6 +199,13 @@ class DocumentState: ObservableObject, Identifiable {
     /// does not send the original only to send the smaller file right after.
     private var holdsUploadForImportConversion = false
 
+    /// The quality an imported MP3 is converted to, or nil to leave imported
+    /// MP3s alone. Reads the two settings; a property so tests can decide
+    /// without writing to the real app's defaults (tests run in the app host).
+    var importConversionQuality: () -> MP3Quality? = {
+        ReencodePolicy.convertsOnImport ? MP3Quality.current : nil
+    }
+
     /// Tells the conversion task that a cancel came from the user (keep the
     /// audio, carry on) and not from the document being torn down.
     private var conversionCancelledByUser = false
@@ -1254,8 +1261,7 @@ class DocumentState: ObservableObject, Identifiable {
                 // than that quality would make it. The sync announcement and
                 // auto-transcription wait for the conversion, so the original
                 // is never uploaded just to be replaced a minute later.
-                let quality = MP3Quality.current
-                if ReencodePolicy.convertsOnImport,
+                if let quality = importConversionQuality(),
                    ReencodePolicy.shouldReencode(
                     sourceKbps: await AudioConversionService.bitrate(of: workingMP3URL), target: quality),
                    episode != nil {
