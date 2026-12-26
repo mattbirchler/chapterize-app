@@ -1,9 +1,9 @@
-3.1 has a new MP3 encoder and a way to convert audio you've already imported.
+3.2 can send an episode straight to Birchcast as a draft.
 
-New in build 82:
-- Chapterize now encodes MP3s with FLAME, Marco Arment's version of the LAME encoder that's tuned for podcasts. Anything the app converts should sound better at the same bitrate, especially at 64 and 96 kbps.
-- Convert Audio: re-encode any episode at a different quality, including MP3s you imported as MP3s. On the Mac it's in the Audio menu. On iPhone and iPad, open Episode Info and look for the new Audio section.
-- Revert to Original Audio puts the file you imported back, and it's on iPhone and iPad now too.
-- New setting, off by default: Convert MP3s on import. MP3s with a higher bitrate than your MP3 quality setting get converted on the way in. Smaller ones are left alone.
+New in build 83:
+- Connect a Birchcast account in Settings (the Birchcast tab on the Mac, Publishing on iPhone and iPad). Sign in opens your browser, or you can paste a token instead.
+- Send to Birchcast: once you're connected, the export review sheet gets a Send to Birchcast button. On the Mac it's also in the File menu (Command+Shift+E). It uploads the MP3 with its chapters, links and chapter art, plus the transcript and artwork.
+- It only ever makes a draft. Publishing still happens in Birchcast.
+- Sending the same episode again updates that draft instead of making a new one, and the link to the draft syncs over iCloud.
 
-Please try converting a few episodes at different qualities and give them a listen, then export one and check it plays fine in your podcast app. Converting replaces the episode's audio in iCloud too, so maybe don't start with your only copy of something.
+Please send an episode or two, then check the draft in Birchcast: chapters, links, chapter images, transcript and artwork. Then change something and send it again to make sure the same draft updates. A big file (over 100 MB) and a send from an iPhone that you background partway through are the two things I've tested least.
