@@ -1,11 +1,9 @@
-3.0.1 is a small one: 2 fixes and a new feature.
+3.1 has a new MP3 encoder and a way to convert audio you've already imported.
 
-New in build 81: you can select a bunch of episodes and remove them all at once.
-- Mac: Command-click or Shift-click episodes in the sidebar, then right-click and choose Remove, or just press Delete.
-- iPhone and iPad: tap the new Select button at the top of the library (or touch and hold an episode and choose Select Episodes), tick the ones you're done with, and hit the trash.
+New in build 82:
+- Chapterize now encodes MP3s with FLAME, Marco Arment's version of the LAME encoder that's tuned for podcasts. Anything the app converts should sound better at the same bitrate, especially at 64 and 96 kbps.
+- Convert Audio: re-encode any episode at a different quality, including MP3s you imported as MP3s. On the Mac it's in the Audio menu. On iPhone and iPad, open Episode Info and look for the new Audio section.
+- Revert to Original Audio puts the file you imported back, and it's on iPhone and iPad now too.
+- New setting, off by default: Convert MP3s on import. MP3s with a higher bitrate than your MP3 quality setting get converted on the way in. Smaller ones are left alone.
 
-Also in 3.0.1:
-- Mac: Option-Left and Option-Right were nudging the chapter (and moving the playhead) when you were just trying to move through a chapter title one word at a time. Arrow keys now stay with whatever you're typing, in any text field in the app. The nudge shortcuts still work when you're not typing.
-- Mac, iPhone and iPad: you can drag chapters around in the transcript again. This got lost in the 3.0 rewrite (my bad). On the Mac, drag a chapter's heading in the transcript to the line where it should start. On iPhone and iPad, touch and hold the heading first.
-
-Please try all three, and let me know if anything about selecting or removing episodes feels off.
+Please try converting a few episodes at different qualities and give them a listen, then export one and check it plays fine in your podcast app. Converting replaces the episode's audio in iCloud too, so maybe don't start with your only copy of something.
