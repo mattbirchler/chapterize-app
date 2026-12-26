@@ -118,6 +118,7 @@ struct EpisodeInfoForm: View {
     @State private var title = ""
     @State private var showName = ""
     @State private var loaded = false
+    @State private var confirmingRevert = false
     @FocusState private var focus: InfoField?
     @Environment(\.scenePhase) private var scenePhase
 
@@ -228,6 +229,44 @@ struct EpisodeInfoForm: View {
                 LabeledContent("Size", value: ByteCountFormatter.string(fromByteCount: document.audioByteCount, countStyle: .file))
             }
         }
+        Section {
+            if document.isReencoding {
+                Button("Cancel Conversion", role: .cancel) { document.cancelConversion() }
+            } else {
+                Menu {
+                    ForEach(MP3Quality.allCases) { quality in
+                        Button("\(quality.displayLabel) (\(quality.description))") {
+                            document.convertAudio(to: quality)
+                        }
+                    }
+                } label: {
+                    Label("Convert Audio", systemImage: "arrow.triangle.2.circlepath")
+                }
+                .disabled(isAudioBusy)
+            }
+            if document.canRevertEnhancement {
+                Button {
+                    confirmingRevert = true
+                } label: {
+                    Label("Revert to Original Audio", systemImage: "arrow.uturn.backward")
+                }
+                .disabled(isAudioBusy)
+                .confirmationDialog("Revert to the original audio?", isPresented: $confirmingRevert, titleVisibility: .visible) {
+                    Button("Revert") { document.revertEnhancement() }
+                } message: {
+                    Text("This puts back the audio from before it was converted.")
+                }
+            }
+        } header: {
+            Text("Audio")
+        } footer: {
+            Text("Convert Audio encodes the episode again at the quality you pick. A lower bitrate makes a smaller file, and you can revert to the original at any time.")
+        }
+    }
+
+    private var isAudioBusy: Bool {
+        document.episode?.sourceURL == nil || document.isConverting
+            || document.isAwaitingRemoteAudio || document.isEnhancing
     }
 
     private var currentShowTitle: String? {

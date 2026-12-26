@@ -117,8 +117,9 @@ struct EpisodeEditorView: View {
         case .converting:
             ActivityProgressChip(
                 systemImage: "arrow.triangle.2.circlepath",
-                label: "Converting to MP3...",
-                progress: appState.conversionProgress
+                label: appState.isReencoding ? "Converting audio" : "Converting to MP3...",
+                progress: appState.conversionProgress,
+                onCancel: appState.isReencoding ? { appState.cancelCurrentConversion() } : nil
             )
         case .transcribing:
             ActivityProgressChip(

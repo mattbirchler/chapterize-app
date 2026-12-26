@@ -146,6 +146,10 @@ enum MainMenuBuilder {
         let menu = NSMenu(title: "Audio")
         menu.addItem(item("Enhance Audio\u{2026}", #selector(EpisodeViewController.enhanceAudio(_:))))
         menu.addItem(item("Cancel Enhancement", #selector(EpisodeViewController.cancelEnhancement(_:))))
+        menu.addItem(.separator())
+        menu.addItem(item("Convert Audio\u{2026}", #selector(EpisodeViewController.convertAudio(_:))))
+        menu.addItem(item("Cancel Conversion", #selector(EpisodeViewController.cancelConversion(_:))))
+        menu.addItem(.separator())
         menu.addItem(item("Revert to Original Audio\u{2026}", #selector(EpisodeViewController.revertAudio(_:))))
         return menu
     }

@@ -172,7 +172,7 @@ final class EpisodeViewController: NSViewController, NSMenuItemValidation,
 
         // Long jobs show in the toolbar, throttled to a few updates a second.
         let jobs = Publishers.CombineLatest4(
-            Publishers.CombineLatest3(doc.$isConverting, doc.$conversionProgress, doc.$isAwaitingRemoteAudio),
+            Publishers.CombineLatest4(doc.$isConverting, doc.$conversionProgress, doc.$isAwaitingRemoteAudio, doc.$isReencoding),
             Publishers.CombineLatest(doc.$transcriptionState, doc.$transcriptionProgress),
             Publishers.CombineLatest(doc.$magicChaptersState, doc.$magicChaptersProgress),
             Publishers.CombineLatest3(doc.$isEnhancing, doc.$enhancementProgress, doc.$enhancementStepLabel))
@@ -402,7 +402,10 @@ final class EpisodeViewController: NSViewController, NSMenuItemValidation,
     private func updateActivity() {
         let d = doc
         if d.isConverting {
-            activity?.show("Converting to MP3", progress: d.conversionProgress, cancellable: false)
+            // Only a re-encode can be cancelled: it still has the audio it
+            // started with. A first conversion has nothing to fall back to.
+            activity?.show(d.isReencoding ? "Converting audio" : "Converting to MP3",
+                           progress: d.conversionProgress, cancellable: d.isReencoding)
         } else if d.isAwaitingRemoteAudio {
             activity?.show("Downloading from iCloud", progress: nil, cancellable: false)
         } else if d.isEnhancing {
@@ -418,7 +421,8 @@ final class EpisodeViewController: NSViewController, NSMenuItemValidation,
     }
 
     func cancelCurrentJob() {
-        if doc.isEnhancing { doc.cancelEnhancement() }
+        if doc.isReencoding { doc.cancelConversion() }
+        else if doc.isEnhancing { doc.cancelEnhancement() }
         else if doc.magicChaptersState == .generating { doc.cancelMagicChapters() }
     }
 
@@ -528,6 +532,10 @@ final class EpisodeViewController: NSViewController, NSMenuItemValidation,
             return audioIsReady && !doc.isEnhancing && AudioEnhancementService.isAvailable
         case #selector(cancelEnhancement(_:)):
             return doc.isEnhancing
+        case #selector(convertAudio(_:)):
+            return audioIsReady && !doc.isEnhancing
+        case #selector(cancelConversion(_:)):
+            return doc.isReencoding
         case #selector(revertAudio(_:)):
             return doc.canRevertEnhancement && !doc.isEnhancing && audioIsReady
         case #selector(togglePlayback(_:)):
@@ -885,9 +893,34 @@ final class EpisodeViewController: NSViewController, NSMenuItemValidation,
     @objc func cancelEnhancement(_ sender: Any?) { doc.cancelEnhancement() }
 
     @objc func revertAudio(_ sender: Any?) {
-        confirm("Revert to the original audio?", "The enhanced audio is replaced by the file you imported.",
+        confirm("Revert to the original audio?", "This puts back the audio from before it was enhanced or converted.",
                 button: "Revert") { [weak self] in self?.doc.revertEnhancement() }
     }
+
+    /// Asks for a quality, then encodes the episode's audio again at it.
+    @objc func convertAudio(_ sender: Any?) {
+        let popup = NSPopUpButton(frame: .zero, pullsDown: false)
+        for quality in MP3Quality.allCases {
+            popup.addItem(withTitle: "\(quality.displayLabel) (\(quality.description))")
+            popup.lastItem?.tag = quality.rawValue
+        }
+        popup.selectItem(withTag: MP3Quality.current.rawValue)
+        popup.sizeToFit()
+
+        let alert = NSAlert()
+        alert.messageText = "Convert Audio"
+        alert.informativeText = "This encodes the episode\u{2019}s audio again at the quality you pick. A lower bitrate makes a smaller file. You can revert to the original audio at any time."
+        alert.accessoryView = popup
+        alert.addButton(withTitle: "Convert")
+        alert.addButton(withTitle: "Cancel")
+        presentAlert(alert) { [weak self] response in
+            guard response == .alertFirstButtonReturn,
+                  let quality = MP3Quality(rawValue: popup.selectedTag()) else { return }
+            self?.doc.convertAudio(to: quality)
+        }
+    }
+
+    @objc func cancelConversion(_ sender: Any?) { doc.cancelConversion() }
 
     // MARK: - Playback
 
