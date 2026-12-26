@@ -140,10 +140,8 @@ struct EditorToolbarModifier: ViewModifier {
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         #if os(macOS)
-        if AudioEnhancementService.isAvailable {
-            ToolbarItem(placement: .primaryAction) {
-                audioMenu
-            }
+        ToolbarItem(placement: .primaryAction) {
+            audioMenu
         }
         #endif
 
@@ -189,7 +187,7 @@ struct EditorToolbarModifier: ViewModifier {
                 } label: {
                     Label("Cancel Enhancement", systemImage: "stop.circle")
                 }
-            } else {
+            } else if AudioEnhancementService.isAvailable {
                 Button {
                     requestEnhanceAudio()
                 } label: {
@@ -204,12 +202,37 @@ struct EditorToolbarModifier: ViewModifier {
                 .disabled(appState.isConverting || appState.isAwaitingRemoteAudio)
             }
 
+            if appState.isReencoding {
+                Button {
+                    appState.cancelCurrentConversion()
+                } label: {
+                    Label("Cancel Conversion", systemImage: "stop.circle")
+                }
+            } else {
+                Menu {
+                    ForEach(MP3Quality.allCases) { quality in
+                        Button("\(quality.displayLabel) (\(quality.description))") {
+                            appState.convertCurrentAudio(to: quality)
+                        }
+                    }
+                } label: {
+                    MenuItemLabel(
+                        "Convert Audio",
+                        detail: isAudioBusy
+                            ? "Available once the audio is ready"
+                            : "Encodes the audio again at another quality.",
+                        systemImage: "arrow.triangle.2.circlepath"
+                    )
+                }
+                .disabled(isAudioBusy)
+            }
+
             Button {
                 appState.revertCurrentEnhancement()
             } label: {
                 MenuItemLabel(
                     "Revert to Original Audio",
-                    detail: appState.canRevertEnhancement ? nil : "The audio has not been enhanced",
+                    detail: appState.canRevertEnhancement ? nil : "The audio has not been changed",
                     systemImage: "arrow.uturn.backward"
                 )
             }
@@ -217,7 +240,7 @@ struct EditorToolbarModifier: ViewModifier {
         } label: {
             Label("Audio", systemImage: "waveform")
         }
-        .help("Enhance or revert the episode audio")
+        .help("Enhance, convert or revert the episode audio")
         .editorToolbarLabelStyle()
     }
     #endif

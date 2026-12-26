@@ -185,6 +185,31 @@ class DocumentState: ObservableObject, Identifiable {
 
     private var enhancementTask: Task<Void, Never>?
 
+    // MARK: - Re-encoding
+
+    /// True while an episode that already has its MP3 is being encoded again
+    /// (Convert Audio, or the convert-on-import setting). `isConverting` is
+    /// true as well, which is what gates export, playback and the progress UI;
+    /// this flag is what tells them the job can be cancelled, because the
+    /// audio it started with is still there.
+    @Published private(set) var isReencoding = false
+
+    /// Set while a just-imported MP3 is being converted before its first
+    /// upload. `syncSnapshot` reports no audio meanwhile, so the sync sweep
+    /// does not send the original only to send the smaller file right after.
+    private var holdsUploadForImportConversion = false
+
+    /// The quality an imported MP3 is converted to, or nil to leave imported
+    /// MP3s alone. Reads the two settings; a property so tests can decide
+    /// without writing to the real app's defaults (tests run in the app host).
+    var importConversionQuality: () -> MP3Quality? = {
+        ReencodePolicy.convertsOnImport ? MP3Quality.current : nil
+    }
+
+    /// Tells the conversion task that a cancel came from the user (keep the
+    /// audio, carry on) and not from the document being torn down.
+    private var conversionCancelledByUser = false
+
     var preEnhanceBackupURL: URL {
         workingDirectory.appendingPathComponent("pre-enhance.mp3")
     }
@@ -623,7 +648,7 @@ class DocumentState: ObservableObject, Identifiable {
             playbackPosition: savedPlaybackPosition,
             positionModifiedAt: positionModifiedAt,
             artwork: ep.artwork,
-            audioFileURL: hasAudio ? workingMP3URL : nil,
+            audioFileURL: hasAudio && !holdsUploadForImportConversion ? workingMP3URL : nil,
             audioByteCount: audioByteCount,
             audioRevision: audioRevision,
             subtitlesFileURL: fm.fileExists(atPath: subtitlesURL.path) ? subtitlesURL : nil
@@ -775,12 +800,20 @@ class DocumentState: ObservableObject, Identifiable {
     /// file, optionally backs the old file up for revert, invalidates the
     /// waveform cache, re-reads duration, bumps the audio revision, and
     /// notifies sync. Throws without touching current.mp3 on failure.
-    private func adoptReplacementAudio(from newAudio: URL, keepingBackup: Bool) throws {
+    ///
+    /// `keepingExistingBackup` leaves a backup that is already there alone
+    /// instead of replacing it with the file being swapped out. Conversions
+    /// use it: after converting twice, or enhancing and then converting,
+    /// "Revert to Original Audio" still means the audio that was imported.
+    private func adoptReplacementAudio(from newAudio: URL, keepingBackup: Bool,
+                                       keepingExistingBackup: Bool = false) throws {
         NotificationCenter.default.post(name: .audioFileWillBeReplaced, object: id)
         let fm = FileManager.default
-        if keepingBackup {
+        var madeBackup = false
+        if keepingBackup, !(keepingExistingBackup && fm.fileExists(atPath: preEnhanceBackupURL.path)) {
             try? fm.removeItem(at: preEnhanceBackupURL)
             try fm.copyItem(at: workingMP3URL, to: preEnhanceBackupURL)
+            madeBackup = true
         }
         do {
             _ = try fm.replaceItemAt(workingMP3URL, withItemAt: newAudio)
@@ -788,10 +821,8 @@ class DocumentState: ObservableObject, Identifiable {
             // The swap itself never completed. If this call just created the
             // backup above, it is not a real "you can revert now" backup, so
             // leaving it on disk would make canRevertEnhancement lie. A
-            // pre-existing backup from an earlier, successful enhancement was
-            // already removed before the copy above, so at this point the
-            // only file at preEnhanceBackupURL (if any) is this call's own.
-            if keepingBackup {
+            // backup this call did not make (kept on purpose, above) stays.
+            if madeBackup {
                 try? fm.removeItem(at: preEnhanceBackupURL)
             }
             throw error
@@ -846,8 +877,11 @@ class DocumentState: ObservableObject, Identifiable {
     /// a folder that no longer exists.
     func cancelAllJobs() {
         cancelEnhancement()
+        conversionCancelledByUser = false
         conversionTask?.cancel()
         conversionTask = nil
+        isReencoding = false
+        holdsUploadForImportConversion = false
         waveformTask?.cancel()
         waveformTask = nil
         transcriptionTask?.cancel()
@@ -866,8 +900,7 @@ class DocumentState: ObservableObject, Identifiable {
         enhancementProgress = 0
         enhancementStepLabel = AudioEnhancementStep.measuring.label
         errorMessage = nil
-        let qualityRawValue = UserDefaults.standard.integer(forKey: "mp3Quality")
-        let quality = MP3Quality(rawValue: qualityRawValue) ?? .standard
+        let quality = MP3Quality.current
         // Captured before the pipeline starts: if a newer revision lands
         // (remote replacement) while measuring/leveling/encoding are in
         // flight, current.mp3 by the time we're done is no longer the file
@@ -926,15 +959,115 @@ class DocumentState: ObservableObject, Identifiable {
         }
     }
 
+#endif
+
+    /// Puts back the audio from before the first enhancement or conversion.
+    /// On every platform: iOS has no Enhance Audio, but it can convert.
     func revertEnhancement() {
         guard canRevertEnhancement, !isEnhancing, !isConverting else { return }
         do {
             try adoptReplacementAudio(from: preEnhanceBackupURL, keepingBackup: false)
         } catch {
-            errorMessage = "Could not revert enhanced audio: \(error.localizedDescription)"
+            errorMessage = "Could not restore the original audio: \(error.localizedDescription)"
         }
     }
-#endif
+
+    // MARK: - Re-encoding
+
+    /// Encodes this episode's audio again at `quality` and swaps the result
+    /// in, keeping the audio it replaces so "Revert to Original Audio" can
+    /// undo it. Works on whatever the episode holds, an imported MP3 included.
+    func convertAudio(to quality: MP3Quality) {
+        startReencode(quality: quality, finishingImport: false)
+    }
+
+    /// Stops a running re-encode and keeps the audio as it was. Does nothing
+    /// for a first conversion from another format: there is no audio to keep.
+    func cancelConversion() {
+        guard isReencoding else { return }
+        conversionCancelledByUser = true
+        conversionTask?.cancel()
+    }
+
+    /// The tail of an import that waited for its conversion: announce the
+    /// episode to sync and start the jobs an import normally starts.
+    private func finishImportAfterConversion() {
+        notifyEpisodeAndChaptersChanged()
+        if waveformLevels == nil { prepareWaveform() }
+        maybeStartAutoTranscription()
+    }
+
+    /// `finishingImport` is the convert-on-import path: no backup is kept
+    /// (the same as importing any other format, where only the MP3 is
+    /// stored), and the import's sync announcement and auto-transcription
+    /// run once this ends, whether it converted, failed or was cancelled.
+    private func startReencode(quality: MP3Quality, finishingImport: Bool) {
+        guard episode != nil, !isEnhancing, !isConverting, !isAwaitingRemoteAudio,
+              FileManager.default.fileExists(atPath: workingMP3URL.path) else {
+            if finishingImport { finishImportAfterConversion() }
+            return
+        }
+        isConverting = true
+        isReencoding = true
+        conversionProgress = 0
+        errorMessage = nil
+        conversionCancelledByUser = false
+        holdsUploadForImportConversion = finishingImport
+        // Same reasoning as enhanceAudio: work from a private snapshot, and
+        // only adopt the result if current.mp3 is still the file it came from.
+        let startRevision = audioRevision
+        let snapshotURL = workingDirectory.appendingPathComponent("reencode-input.mp3")
+        let encodedURL = workingDirectory.appendingPathComponent("reencode-output.mp3")
+        let taggedURL = workingDirectory.appendingPathComponent("reencode-tagged.mp3")
+
+        conversionTask = Task { [weak self] in
+            guard let self else { return }
+            let fm = FileManager.default
+            var tornDown = false
+            defer {
+                for url in [snapshotURL, encodedURL, taggedURL] { try? fm.removeItem(at: url) }
+                if !tornDown {
+                    self.isConverting = false
+                    self.isReencoding = false
+                    self.holdsUploadForImportConversion = false
+                    self.conversionTask = nil
+                    if finishingImport { self.finishImportAfterConversion() }
+                }
+            }
+            do {
+                for url in [snapshotURL, encodedURL, taggedURL] { try? fm.removeItem(at: url) }
+                try fm.copyItem(at: self.workingMP3URL, to: snapshotURL)
+
+                try await AudioConversionService.convertToMP3(
+                    from: snapshotURL, to: encodedURL, quality: quality
+                ) { [weak self] progress in
+                    Task { @MainActor [weak self] in
+                        self?.setProgress(\.conversionProgress, progress)
+                    }
+                }
+                try Task.checkCancellation()
+                guard self.audioRevision == startRevision else {
+                    self.errorMessage = "The audio changed while converting. Please try again."
+                    return
+                }
+                let finished = try await ID3Service.carryTag(
+                    from: snapshotURL, ontoAudioAt: encodedURL, to: taggedURL)
+                try Task.checkCancellation()
+                try self.adoptReplacementAudio(
+                    from: finished, keepingBackup: !finishingImport, keepingExistingBackup: true)
+                self.conversionProgress = 1.0
+            } catch {
+                if Task.isCancelled || error is CancellationError {
+                    // A user cancel keeps the audio and carries on. Anything
+                    // else that cancels this task is the document going away,
+                    // and its state is no longer ours to touch.
+                    tornDown = !self.conversionCancelledByUser
+                } else {
+                    self.errorMessage = "Conversion failed: \(error.localizedDescription)"
+                }
+            }
+        }
+    }
 
     /// A remote Chapter record landed: upsert it, keep the list sorted, and
     /// stay silent so it is not pushed straight back.
@@ -1043,6 +1176,9 @@ class DocumentState: ObservableObject, Identifiable {
         autoTranscribeOnLoad = autoTranscribe
         errorMessage = nil
         isConverting = false
+        isReencoding = false
+        holdsUploadForImportConversion = false
+        conversionCancelledByUser = false
         conversionProgress = 0
         conversionTask?.cancel()
         conversionTask = nil
@@ -1119,9 +1255,22 @@ class DocumentState: ObservableObject, Identifiable {
                 isAwaitingRemoteAudio = false
 
                 saveSession(originalFileName: originalName)
-                notifyEpisodeAndChaptersChanged()
-                prepareWaveform()
-                maybeStartAutoTranscription()
+
+                // "Convert MP3s when importing": encode it again at the
+                // quality from Settings, but only when the file is larger
+                // than that quality would make it. The sync announcement and
+                // auto-transcription wait for the conversion, so the original
+                // is never uploaded just to be replaced a minute later.
+                if let quality = importConversionQuality(),
+                   ReencodePolicy.shouldReencode(
+                    sourceKbps: await AudioConversionService.bitrate(of: workingMP3URL), target: quality),
+                   episode != nil {
+                    startReencode(quality: quality, finishingImport: true)
+                } else {
+                    notifyEpisodeAndChaptersChanged()
+                    prepareWaveform()
+                    maybeStartAutoTranscription()
+                }
             }
         } catch {
             errorMessage = "Failed to load audio: \(error.localizedDescription)"
@@ -1143,8 +1292,7 @@ class DocumentState: ObservableObject, Identifiable {
         }
 
         do {
-            let qualityRawValue = UserDefaults.standard.integer(forKey: "mp3Quality")
-            let quality = MP3Quality(rawValue: qualityRawValue) ?? .standard
+            let quality = MP3Quality.current
 
             // Convert into a staging file and move it into place only once it
             // is complete, so an interrupted conversion never leaves a partial

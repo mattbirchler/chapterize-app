@@ -14,6 +14,7 @@ struct SettingsView: View {
     @AppStorage("chapterOffset") private var chapterOffset: Int = 0
     @AppStorage("mp3Quality") private var mp3QualityRawValue: Int = MP3Quality.standard.rawValue
     @AppStorage("autoTranscribeOnImport") private var autoTranscribeOnImport = false
+    @AppStorage(ReencodePolicy.convertOnImportKey) private var convertMP3OnImport = false
     @Environment(\.dismiss) private var dismiss
 
     private var mp3Quality: Binding<MP3Quality> {
@@ -49,7 +50,7 @@ struct SettingsView: View {
                             icon: "waveform",
                             iconColor: .purple,
                             title: "MP3 Quality",
-                            subtitle: "Quality when importing non-MP3 files"
+                            subtitle: "Used whenever Chapterize converts audio"
                         ) {
                             Picker("", selection: mp3Quality) {
                                 ForEach(MP3Quality.allCases) { quality in
@@ -58,6 +59,16 @@ struct SettingsView: View {
                             }
                             .pickerStyle(.menu)
                             .frame(minWidth: 120)
+                        }
+
+                        SettingsRow(
+                            icon: "arrow.triangle.2.circlepath",
+                            iconColor: .orange,
+                            title: "Convert MP3s on import",
+                            subtitle: "MP3s with a higher bitrate than the quality above are converted too. The rest are left alone."
+                        ) {
+                            Toggle("", isOn: $convertMP3OnImport)
+                                .labelsHidden()
                         }
 
                         SettingsRow(
@@ -129,6 +140,16 @@ struct SettingsView: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
+
+                    // The encoder is LGPL: say what it is and where its source lives.
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("MP3 encoding uses FLAME, a version of the LAME encoder tuned for podcasts, under the GNU Library General Public License.")
+                        Link("FLAME source code", destination: URL(string: "https://github.com/marcoarment/flame")!)
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 4)
 
                 }
                 .padding()

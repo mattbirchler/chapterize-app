@@ -586,9 +586,17 @@ class AppState: ObservableObject {
     }
 
     func revertCurrentEnhancement() {
-        #if os(macOS)
         selectedDocument?.revertEnhancement()
-        #endif
+    }
+
+    var isReencoding: Bool { selectedDocument?.isReencoding ?? false }
+
+    func convertCurrentAudio(to quality: MP3Quality) {
+        selectedDocument?.convertAudio(to: quality)
+    }
+
+    func cancelCurrentConversion() {
+        selectedDocument?.cancelConversion()
     }
 
     var transcriptionState: TranscriptionState {

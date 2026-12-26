@@ -356,6 +356,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             return menuItem(id, "Audio", "waveform", [
                 ("Enhance Audio\u{2026}", #selector(EpisodeViewController.enhanceAudio(_:))),
                 ("Cancel Enhancement", #selector(EpisodeViewController.cancelEnhancement(_:))),
+                nil,
+                ("Convert Audio\u{2026}", #selector(EpisodeViewController.convertAudio(_:))),
+                ("Cancel Conversion", #selector(EpisodeViewController.cancelConversion(_:))),
+                nil,
                 ("Revert to Original Audio\u{2026}", #selector(EpisodeViewController.revertAudio(_:))),
             ])
         case ToolbarID.export:

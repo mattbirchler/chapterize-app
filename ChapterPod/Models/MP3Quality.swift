@@ -61,4 +61,34 @@ enum MP3Quality: Int, CaseIterable, Identifiable {
     static var defaultQuality: MP3Quality {
         .standard
     }
+
+    /// The quality chosen in Settings, which every conversion uses.
+    static var current: MP3Quality {
+        MP3Quality(rawValue: UserDefaults.standard.integer(forKey: "mp3Quality")) ?? .standard
+    }
+}
+
+/// Decides whether an imported MP3 gets encoded again.
+///
+/// Encoding an MP3 a second time always costs some quality, so it only
+/// happens when it buys something: the file is noticeably larger than the
+/// quality the user picked. A 64 kbps file is never "converted" up to 128.
+enum ReencodePolicy {
+    /// UserDefaults key for "Convert MP3s when importing". Off by default.
+    static let convertOnImportKey = "convertMP3OnImport"
+
+    /// A source this close to the target is left alone: the file would barely
+    /// shrink. Also absorbs the rounding in a measured average bitrate.
+    static let toleranceKbps = 8
+
+    static var convertsOnImport: Bool {
+        UserDefaults.standard.bool(forKey: convertOnImportKey)
+    }
+
+    /// `sourceKbps` nil means the bitrate could not be read; the file is left
+    /// as it is rather than re-encoded blind.
+    static func shouldReencode(sourceKbps: Int?, target: MP3Quality) -> Bool {
+        guard let sourceKbps else { return false }
+        return sourceKbps > target.bitrate + toleranceKbps
+    }
 }

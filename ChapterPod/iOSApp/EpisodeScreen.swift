@@ -312,8 +312,10 @@ struct EpisodeScreen: View {
             if document.isAwaitingRemoteAudio {
                 ActivityProgressChip(systemImage: "icloud.and.arrow.down", label: "Downloading from iCloud", progress: nil)
             } else if document.isConverting {
-                ActivityProgressChip(systemImage: "arrow.triangle.2.circlepath", label: "Converting to MP3",
-                                     progress: document.conversionProgress)
+                ActivityProgressChip(systemImage: "arrow.triangle.2.circlepath",
+                                     label: document.isReencoding ? "Converting audio" : "Converting to MP3",
+                                     progress: document.conversionProgress,
+                                     onCancel: document.isReencoding ? { document.cancelConversion() } : nil)
             } else if isTranscribing && !isTranscriptOnScreen {
                 ActivityProgressChip(systemImage: "waveform.badge.mic", label: "Transcribing",
                                      progress: document.transcriptionProgress,

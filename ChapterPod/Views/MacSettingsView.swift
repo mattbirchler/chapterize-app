@@ -88,6 +88,7 @@ private struct GeneralSettingsTab: View {
     @AppStorage("chapterOffset") private var chapterOffset: Int = 0
     @AppStorage("mp3Quality") private var mp3QualityRawValue: Int = MP3Quality.standard.rawValue
     @AppStorage("autoTranscribeOnImport") private var autoTranscribeOnImport = false
+    @AppStorage(ReencodePolicy.convertOnImportKey) private var convertMP3OnImport = false
     @State private var checksForUpdates = SoftwareUpdate.automaticallyChecksForUpdates
 
     private var mp3Quality: Binding<MP3Quality> {
@@ -126,7 +127,12 @@ private struct GeneralSettingsTab: View {
                     .fixedSize()
                 } label: {
                     Text("MP3 quality")
-                    Text("Used when a file you import has to be converted to MP3.")
+                    Text("Used whenever Chapterize converts audio to MP3.")
+                }
+
+                Toggle(isOn: $convertMP3OnImport) {
+                    Text("Convert MP3s on import")
+                    Text("MP3s with a higher bitrate than this are converted too, which makes them smaller. Anything at or below it is left alone.")
                 }
 
                 Toggle(isOn: $autoTranscribeOnImport) {
@@ -234,11 +240,13 @@ private struct AboutSettingsTab: View {
             Section {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Acknowledgements")
-                    Text("Enhance Audio uses FFmpeg 8.1.3 (ffmpeg.org), which is licensed under the GNU Lesser General Public License, version 2.1. MP3 encoding uses LAME (lame.sourceforge.io), also under the LGPL.\(SoftwareUpdate.isSupported ? " Updates are delivered by Sparkle (sparkle-project.org), under the MIT license." : "")")
+                    Text("Enhance Audio uses FFmpeg 8.1.3 (ffmpeg.org), which is licensed under the GNU Lesser General Public License, version 2.1. MP3 encoding uses FLAME (github.com/marcoarment/flame), a version of the LAME encoder tuned for podcasts, also under the LGPL.\(SoftwareUpdate.isSupported ? " Updates are delivered by Sparkle (sparkle-project.org), under the MIT license." : "")")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Link("FFmpeg source code", destination: URL(string: "https://ffmpeg.org/releases/ffmpeg-8.1.3.tar.xz")!)
+                        .font(.callout)
+                    Link("FLAME source code", destination: URL(string: "https://github.com/marcoarment/flame")!)
                         .font(.callout)
                 }
                 .padding(.vertical, 2)
