@@ -1,5 +1,6 @@
-A couple fixes in this one (one of them was driving me nuts), plus a new feature.
+Chapterize has a new MP3 encoder, and you can now convert audio you've already imported.
 
-- You can now remove a bunch of episodes at once. Command-click or Shift-click episodes in the sidebar, then right-click and choose Remove, or just press Delete. This was a user request, and a great one.
-- Option-Left and Option-Right were nudging the chapter (and moving the playhead) when I was just trying to move through a chapter title one word at a time. Arrow keys now stay with whatever you're typing, in any text field in the app. The nudge shortcuts still work when you're not typing.
-- You can drag chapters around in the transcript again. This got lost in the 3.0 rewrite (my bad), so grab a chapter's heading in the transcript and drop it on the line where it should start.
+- MP3s are now encoded with FLAME, Marco Arment's version of the LAME encoder that's tuned for podcasts (it's what Forecast uses). Anything Chapterize converts should sound better at the same file size, and the difference is biggest at lower bitrates like 64 and 96 kbps. Enhance Audio uses it too.
+- Convert Audio lets you re-encode any episode at a different quality, including files that were already MP3s. It's in the Audio menu: pick a quality and go. If you change your mind, Revert to Original Audio puts back the file you imported.
+- There's a new setting called Convert MP3s on import. Turn it on and MP3s with a higher bitrate than your MP3 quality setting get converted on the way in. Anything at or below it is left alone, so you never lose quality for nothing.
+- Mono files stay mono when they're converted, which makes for smaller files that sound just as good.
