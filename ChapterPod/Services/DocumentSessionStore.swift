@@ -24,6 +24,8 @@ struct DocumentSessionSnapshot {
     /// Size of the episode's MP3 in bytes. Persisted so a placeholder still
     /// awaiting its audio can say how large the download is after a relaunch.
     var audioByteCount: Int64 = 0
+    /// The Birchcast draft this episode was sent to, if it has been.
+    var birchcastEpisode: BirchcastEpisodeLink?
 }
 
 /// Persists a document's session into its working directory as small files:
@@ -59,6 +61,8 @@ struct DocumentSessionStore {
         var audioRevision: Int?
         /// Absent in sessions written before the sync indicator reported sizes.
         var audioByteCount: Int64?
+        /// Absent until the episode is sent to Birchcast.
+        var birchcastEpisode: BirchcastEpisodeLink?
     }
 
     /// Chapter minus image bytes; `hasImage` says whether chapter-images/<id>.img exists.
@@ -178,7 +182,8 @@ struct DocumentSessionStore {
             chapters: chapterRecords,
             awaitingRemoteAudio: snapshot.awaitingRemoteAudio,
             audioRevision: snapshot.audioRevision,
-            audioByteCount: snapshot.audioByteCount
+            audioByteCount: snapshot.audioByteCount,
+            birchcastEpisode: snapshot.birchcastEpisode
         )
         do {
             let data = try JSONEncoder().encode(session)
@@ -259,7 +264,8 @@ struct DocumentSessionStore {
                 artwork: try? Data(contentsOf: artworkURL),
                 awaitingRemoteAudio: v2.awaitingRemoteAudio ?? false,
                 audioRevision: v2.audioRevision ?? 0,
-                audioByteCount: v2.audioByteCount ?? 0
+                audioByteCount: v2.audioByteCount ?? 0,
+                birchcastEpisode: v2.birchcastEpisode
             )
         }
 

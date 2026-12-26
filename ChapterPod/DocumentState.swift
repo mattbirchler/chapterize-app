@@ -87,6 +87,9 @@ class DocumentState: ObservableObject, Identifiable {
     @Published var originalFileName: String?
     /// The Show this document was associated with on import, if any.
     @Published var showID: UUID?
+    /// The Birchcast draft this episode was sent to. Set through
+    /// `setBirchcastEpisode`, which also saves and syncs it.
+    @Published private(set) var birchcastEpisode: BirchcastEpisodeLink?
     @Published var hasUnsavedChanges: Bool = false
     @Published var isLoading: Bool = false
     @Published var errorMessage: String?
@@ -442,9 +445,19 @@ class DocumentState: ObservableObject, Identifiable {
             artwork: ep.artwork,
             awaitingRemoteAudio: isAwaitingRemoteAudio,
             audioRevision: audioRevision,
-            audioByteCount: audioByteCount
+            audioByteCount: audioByteCount,
+            birchcastEpisode: birchcastEpisode
         )
         sessionStore.save(snapshot)
+    }
+
+    /// Records which Birchcast draft this episode went to, on disk and over
+    /// iCloud (that one field only), so the next send finds the same draft.
+    func setBirchcastEpisode(_ link: BirchcastEpisodeLink?) {
+        guard link != birchcastEpisode else { return }
+        birchcastEpisode = link
+        saveSession()
+        syncNotifier?.episodeChanged(id, keys: [SyncSchema.EpisodeKey.birchcastEpisode])
     }
 
     func savePlaybackPosition(_ position: TimeInterval) {
@@ -536,6 +549,7 @@ class DocumentState: ObservableObject, Identifiable {
         savedPlaybackPosition = storedPosition?.position ?? 0
         positionModifiedAt = storedPosition?.modifiedAt ?? .distantPast
         showID = session.showID
+        birchcastEpisode = session.birchcastEpisode
         audioRevision = session.audioRevision
         audioByteCount = SyncRecordMapper.byteCount(of: workingMP3URL)
 
@@ -614,6 +628,7 @@ class DocumentState: ObservableObject, Identifiable {
         originalFileName = session.originalFileName
         hasUnsavedChanges = session.hasUnsavedChanges
         showID = session.showID
+        birchcastEpisode = session.birchcastEpisode
         audioRevision = session.audioRevision
         audioByteCount = session.audioByteCount
         isAwaitingRemoteAudio = true
@@ -651,7 +666,8 @@ class DocumentState: ObservableObject, Identifiable {
             audioFileURL: hasAudio && !holdsUploadForImportConversion ? workingMP3URL : nil,
             audioByteCount: audioByteCount,
             audioRevision: audioRevision,
-            subtitlesFileURL: fm.fileExists(atPath: subtitlesURL.path) ? subtitlesURL : nil
+            subtitlesFileURL: fm.fileExists(atPath: subtitlesURL.path) ? subtitlesURL : nil,
+            birchcastEpisode: birchcastEpisode
         )
     }
 
@@ -729,6 +745,10 @@ class DocumentState: ObservableObject, Identifiable {
 
         originalFileName = snapshot.originalFileName
         showID = snapshot.showID
+        // Only ever set, never cleared, by a fetch: a record written before
+        // this field existed reads back as nil, and that must not make this
+        // device forget a draft it already created.
+        if let link = snapshot.birchcastEpisode { birchcastEpisode = link }
         createdAt = snapshot.createdAt
         // Last writer wins on position, and only a strictly newer remote stamp
         // may displace what this device already knows.
